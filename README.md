@@ -118,7 +118,34 @@ Maven does not need to be installed globally; use the included wrapper
 
    The response returns the JWTs `role` claim (`ADMIN`) and the current user.
 
-7. Stop the database without deleting data:
+7. Configure and run the frontend (in a second terminal):
+
+   ```powershell
+   cd frontend
+   Copy-Item .env.example .env.local
+   npm install
+   npm run dev
+   ```
+
+   Open `http://localhost:3000` and sign in with the administrator username and
+   password from `.env` (`APP_ADMIN_USERNAME` / `APP_ADMIN_PASSWORD`).
+
+   To verify the production build instead:
+
+   ```powershell
+   npm run build
+   npm run start
+   ```
+
+8. Verify the frontend quality gates:
+
+   ```powershell
+   npm run lint
+   npm run typecheck
+   npm run build
+   ```
+
+9. Stop the database without deleting data:
 
    ```powershell
    docker compose down
@@ -127,12 +154,32 @@ Maven does not need to be installed globally; use the included wrapper
    To reset local data, use `docker compose down -v`. This is destructive and
    only intended for local development.
 
+## Frontend toolchain
+
+The frontend targets TypeScript 7, but `typescript-eslint` still needs the
+TypeScript 6 compiler API. Following the official TypeScript 7 side-by-side
+guidance, `frontend/package.json` installs:
+
+- `@typescript/native` as an npm alias for TypeScript 7, which provides the
+  `tsc` binary used by `npm run typecheck`.
+- `typescript` as an npm alias for `@typescript/typescript6`, which provides the
+  API used by ESLint and the Next.js build type checker.
+
+This keeps the project on the TypeScript 7 compiler for explicit type checking
+while ESLint remains functional. See `frontend/.npmrc` for the accompanying
+peer-dependency note.
+
 ## Security notes
 
 - `.env` is ignored by Git; only `.env.example` is committed.
 - Set `APP_ADMIN_PASSWORD` and a base64 256-bit `JWT_SECRET`; the backend refuses
   to start without a valid JWT secret.
 - Never commit real passwords, JWT secrets, or connection strings with credentials.
+- The browser never receives the JWT: the Next.js server stores it in an
+  httpOnly, SameSite=Lax cookie and forwards it to Spring Boot server-side.
+- The frontend proxy only performs optimistic redirects. The authenticated
+  dashboard layout verifies the token with the API, and Server Actions must do
+  the same before mutating data.
 - The local PostgreSQL port is exposed on `localhost` for development only.
 
 ## Documentation

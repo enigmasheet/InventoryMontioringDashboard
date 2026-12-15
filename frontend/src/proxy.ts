@@ -27,16 +27,14 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
-  if (pathname === "/login" && hasSessionCookie) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
-  }
-
+  // `/login` is intentionally not redirected based on cookie presence alone: an
+  // expired or forged cookie would bounce between /login and /dashboard. The
+  // login page verifies the token with Spring Boot and redirects only when valid.
   return NextResponse.next();
 }
 
 export const config = {
   matcher: [
-    "/login",
     "/dashboard/:path*",
     "/products/:path*",
     "/categories/:path*",

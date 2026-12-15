@@ -1,11 +1,19 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { BellRing, Boxes, ChartColumn, ShieldCheck } from "lucide-react";
 
+import { getCurrentUser } from "@/lib/auth";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = {
   title: "Sign in",
 };
+
+/**
+ * Reading the session cookie makes this route dynamic. Opting out of instant
+ * navigation validation keeps the redirect below out of the static shell.
+ */
+export const instant = false;
 
 const HIGHLIGHTS = [
   {
@@ -25,7 +33,15 @@ const HIGHLIGHTS = [
   },
 ];
 
-export default function LoginPage() {
+export default async function LoginPage() {
+  // A cookie can be expired or forged, so ask Spring Boot before skipping the
+  // form. If the API is unreachable, still show the form and report the error on
+  // submit instead of failing the whole page.
+  const user = await getCurrentUser().catch(() => null);
+  if (user) {
+    redirect("/dashboard");
+  }
+
   return (
     <main className="grid min-h-screen lg:grid-cols-2">
       <section className="relative hidden flex-col justify-between overflow-hidden bg-slate-950 p-10 text-white lg:flex">

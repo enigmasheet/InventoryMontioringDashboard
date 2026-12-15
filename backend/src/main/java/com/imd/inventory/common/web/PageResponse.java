@@ -18,7 +18,7 @@ public record PageResponse<T>(
 		boolean first,
 		boolean last) {
 
-	public static <T, R> PageResponse<R> from(Page<T> page, Function<? super T, ? extends R> mapper) {
+	public static <T, R> PageResponse<R> from(Page<T> page, Function<? super T, R> mapper) {
 		List<R> content = page.getContent().stream().map(mapper).toList();
 		return new PageResponse<>(content, page.getNumber(), page.getSize(), page.getTotalElements(),
 				page.getTotalPages(), page.isFirst(), page.isLast());

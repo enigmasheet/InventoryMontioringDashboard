@@ -8,7 +8,7 @@ Status values: `Pending`, `In progress`, `Done`, `Blocked`.
 | 1 | Backend skeleton | Spring Boot 4.2 / Java 25 target, Maven Wrapper, profiles, Actuator health, database connection | Done |
 | 2 | Schema and entities | Flyway `V1__init.sql`, JPA entities/enums/repositories, `ddl-auto=validate` | Done |
 | 3 | Authentication backend | Seeded admin, BCrypt, JWT login/me endpoints, role-based security | Done |
-| 4 | Frontend shell and login | Next.js App Router, Tailwind, login Server Action, httpOnly cookie, middleware, dashboard shell | Pending |
+| 4 | Frontend shell and login | Next.js App Router, Tailwind, login Server Action, httpOnly cookie, proxy gate, dashboard shell | In progress |
 | 5 | Categories | Category CRUD API + UI, validation, pagination, duplicate handling | Pending |
 | 6 | Suppliers | Supplier CRUD API + UI, validation, pagination | Pending |
 | 7 | Products | Product CRUD, category/supplier relations, search/filter/pagination, optimistic version handling, UI | Pending |
@@ -48,6 +48,9 @@ Phase 4: scaffold the Next.js App Router frontend, implement the login Server Ac
 | 2026-12-15 | 2 | `.\mvnw.cmd test` | `BUILD SUCCESS`; Flyway applied `V1 - init`; Hibernate `ddl-auto=validate` passed; 7 repositories found |
 | 2026-12-15 | 3 | `.\mvnw.cmd test` | `BUILD SUCCESS`; 6 tests passed (login/me, wrong password, blank input, missing and invalid token) |
 | 2026-12-15 | 3 | `spring-boot:run` + live HTTP calls | Seeded `admin`; login returned 8h JWT (`ADMIN`); `/api/auth/me` returned the user; wrong password and unauthenticated call both `401` |
+| 2026-12-15 | 4 | `npm run lint` | Exit code 0 after aliasing the TypeScript 6 API for `typescript-eslint` |
+| 2026-12-15 | 4 | `npm run typecheck` | Exit code 0 with TypeScript 7.0.2 (`tsc --noEmit`) |
+| 2026-12-15 | 4 | `npm run build` | `next build` succeeded with Cache Components and the proxy registered |
 
 ## Update log
 
@@ -70,3 +73,10 @@ Phase 4: scaffold the Next.js App Router frontend, implement the login Server Ac
   (Nimbus HS256), BCrypt, `/api/auth/login` and `/api/auth/me`, role claims,
   method security, RFC 9457 error handling, and an administrator seeder driven
   by `APP_ADMIN_*`. Integration tests run against a separate `imd_test` database.
+- 2026-12-15 — Phase 4 in progress. Scaffolded the Next.js 16.5 App Router app
+  with React 19.3, Tailwind 4.3, shadcn/ui (Base UI), server-only API/session
+  libraries, a `src/proxy.ts` optimistic gate, login/logout Server Actions with
+  an httpOnly cookie, and the authenticated dashboard shell with placeholder
+  routes. Login verifies existing cookies server-side to avoid redirect loops.
+  TypeScript 7 remains the compiler for `npm run typecheck`; tooling uses the
+  official TypeScript 6 API compatibility alias.

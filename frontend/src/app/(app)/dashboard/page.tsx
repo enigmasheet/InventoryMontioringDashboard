@@ -110,7 +110,7 @@ export default async function DashboardPage() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
+          <div className="rounded-xl border border-white/10 bg-white/4 p-4">
             <p className="text-xs font-semibold uppercase tracking-wider text-white/50">
               Active session
             </p>

@@ -35,6 +35,8 @@ tags:
     description: Low-stock and out-of-stock alerts
   - name: Reports
     description: Asynchronous CSV report jobs and downloads
+  - name: Forecast
+    description: SKU demand history CSV import and on-request demand forecasting
   - name: Actuator
     description: Health probe
 security:
@@ -680,6 +682,103 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           description: The job is pending, processing, or failed and has no downloadable CSV yet.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+  /api/forecast:
+    get:
+      tags: [Forecast]
+      summary: Compute demand forecasts per SKU
+      description: |
+        Computes forecasts on request from stored monthly demand history; forecasts
+        are never persisted. SKUs with at least 24 consecutive months use seasonal
+        decomposition (12 monthly indices) plus linear trend regression; shorter
+        series (12-23 months) fall back to a recent 6-month moving average.
+        Returns an empty `products` list when no demand history has been imported.
+      parameters:
+        - name: months
+          in: query
+          description: Number of future months to forecast (1-24).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 24
+            default: 12
+      responses:
+        '200':
+          description: Forecast history and future monthly demand per SKU, ordered by SKU.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DemandForecastResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/forecast/import:
+    post:
+      tags: [Forecast]
+      summary: Import SKU demand history from CSV
+      description: |
+        Uploads a UTF-8 CSV with a header row and one row per SKU per period.
+        Required columns: `sku`, `date` (`YYYY-MM-DD`, first of month for monthly
+        rows), `demand_qty` (integer >= 0). Optional columns: `product_name`,
+        `category`, `unit_price`, `supplier`, `minimum_stock_level`; extra columns
+        are ignored. Daily rows are summed into calendar months. Every row is
+        validated before any writes; any error rejects the whole file with row-level
+        `errors` (for example `line 4`, `header`, `file`, `SKU <sku>`). Each SKU
+        must have at least 12 consecutive months. On success, missing categories,
+        suppliers, and products are created by name/SKU (case-insensitive SKU
+        linking), metadata is only applied to newly created products, and affected
+        SKUs have their previous demand history replaced atomically.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Demand history CSV (maximum 2 MB / 10,000 data rows).
+      responses:
+        '200':
+          description: Import summary with per-SKU observations and period ranges.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DemandImportSummary'
+        '400':
+          description: |
+            The file failed validation (header, row, SKU series, or numeric rules),
+            the multipart request was malformed, or the `file` part was missing.
+            Validation failures include an `errors` map whose keys identify the
+            location (`header`, `file`, `line N`, `SKU <sku>`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                title: Validation failed
+                status: 400
+                detail: The CSV file has validation errors
+                instance: /api/forecast/import
+                errors:
+                  line 4: demand_qty must be a whole number greater than or equal to 0
+                  SKU BEV-001: Demand history has a gap after 2023-05-01; months must be consecutive
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '413':
+          description: The uploaded file exceeds the 2 MB multipart limit.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '415':
+          description: The request Content-Type is not `multipart/form-data`.
           content:
             application/problem+json:
               schema:
@@ -1346,6 +1445,171 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/ReportJob'
+    ForecastModel:
+      type: string
+      enum: [SEASONAL_TREND, MOVING_AVERAGE]
+      description: |
+        `SEASONAL_TREND` for series with at least 24 monthly observations;
+        `MOVING_AVERAGE` (recent 6-month mean) for 12-23 month series.
+    DemandHistoryPoint:
+      type: object
+      required: [period, demandQuantity]
+      properties:
+        period:
+          type: string
+          format: date
+          example: '2024-01-01'
+        demandQuantity:
+          type: integer
+          example: 420
+    DemandForecastPoint:
+      type: object
+      required: [period, forecastQuantity]
+      properties:
+        period:
+          type: string
+          format: date
+          example: '2027-01-01'
+        forecastQuantity:
+          type: integer
+          format: int64
+          example: 455
+    ProductForecast:
+      type: object
+      required:
+        - productId
+        - sku
+        - name
+        - category
+        - unitPrice
+        - averageMonthlyDemand
+        - model
+        - historyMonths
+        - historyStart
+        - historyEnd
+        - forecastTotal
+        - history
+        - forecast
+      properties:
+        productId:
+          type: integer
+          format: int64
+        sku:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+        supplier:
+          type: string
+          nullable: true
+        unitPrice:
+          type: number
+        averageMonthlyDemand:
+          type: integer
+          format: int64
+          description: Rounded mean monthly demand across the stored history.
+        model:
+          $ref: '#/components/schemas/ForecastModel'
+        historyMonths:
+          type: integer
+        historyStart:
+          type: string
+          format: date
+        historyEnd:
+          type: string
+          format: date
+        forecastTotal:
+          type: integer
+          format: int64
+          description: Sum of forecast demand across the requested horizon.
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/DemandHistoryPoint'
+        forecast:
+          type: array
+          items:
+            $ref: '#/components/schemas/DemandForecastPoint'
+    DemandForecastResponse:
+      type: object
+      required: [forecastMonths, products]
+      properties:
+        forecastMonths:
+          type: integer
+          example: 12
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductForecast'
+    ImportedProductSummary:
+      type: object
+      required:
+        - sku
+        - name
+        - category
+        - created
+        - historyMonths
+        - totalDemand
+        - periodStart
+        - periodEnd
+      properties:
+        sku:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+        supplier:
+          type: string
+          nullable: true
+        created:
+          type: boolean
+          description: True when the product catalog row was created by this import.
+        historyMonths:
+          type: integer
+        totalDemand:
+          type: integer
+          format: int64
+        periodStart:
+          type: string
+          format: date
+        periodEnd:
+          type: string
+          format: date
+    DemandImportSummary:
+      type: object
+      required:
+        - productsImported
+        - productsCreated
+        - categoriesCreated
+        - suppliersCreated
+        - monthlyObservations
+        - periodStart
+        - periodEnd
+        - products
+      properties:
+        productsImported:
+          type: integer
+        productsCreated:
+          type: integer
+        categoriesCreated:
+          type: integer
+        suppliersCreated:
+          type: integer
+        monthlyObservations:
+          type: integer
+          description: Number of stored SKU-month demand rows written or replaced.
+        periodStart:
+          type: string
+          format: date
+        periodEnd:
+          type: string
+          format: date
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportedProductSummary'
     Health:
       type: object
       required: [status]

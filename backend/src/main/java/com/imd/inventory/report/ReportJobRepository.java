@@ -1,5 +1,6 @@
 package com.imd.inventory.report;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -20,4 +21,6 @@ public interface ReportJobRepository extends JpaRepository<ReportJob, Long> {
 	Optional<ReportJob> findDetailedById(@Param("id") Long id);
 
 	List<ReportJob> findByStatus(ReportStatus status);
+
+	boolean existsByStatusIn(Collection<ReportStatus> statuses);
 }

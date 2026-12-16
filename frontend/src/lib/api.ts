@@ -25,6 +25,8 @@ export class ApiUnavailableError extends Error {
 interface RequestOptions {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
+  /** Multipart payload sent as-is; mutually exclusive with `body`. */
+  formData?: FormData;
   token?: string | null;
   signal?: AbortSignal;
 }
@@ -35,7 +37,7 @@ interface RequestOptions {
  */
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const headers = new Headers({ Accept: "application/json" });
-  if (options.body !== undefined) {
+  if (options.body !== undefined && options.formData === undefined) {
     headers.set("Content-Type", "application/json");
   }
   if (options.token) {
@@ -47,7 +49,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     response = await fetch(`${API_URL}${path}`, {
       method: options.method ?? "GET",
       headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body: options.formData ?? (options.body === undefined ? undefined : JSON.stringify(options.body)),
       cache: "no-store",
       redirect: "manual",
       signal: options.signal,

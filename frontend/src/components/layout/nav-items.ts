@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   Package,
   Tags,
+  TrendingUp,
   Truck,
 } from "lucide-react";
 
@@ -38,6 +39,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/stock", label: "Stock movements", icon: ArrowLeftRight },
       { href: "/reports", label: "Reports", icon: FileChartColumn },
+      { href: "/forecast", label: "Demand forecast", icon: TrendingUp },
       { href: "/notifications", label: "Notifications", icon: Bell },
     ],
   },

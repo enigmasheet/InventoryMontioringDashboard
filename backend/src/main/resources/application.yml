@@ -1,6 +1,10 @@
 spring:
   application:
     name: inventory-dashboard-api
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 2MB
   profiles:
     default: dev
   config:

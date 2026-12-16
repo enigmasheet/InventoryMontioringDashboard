@@ -1,82 +1,170 @@
 # Inventory Monitoring Dashboard
 
-A Java and Next.js application for managing products, suppliers, stock movements,
-low-stock alerts, and inventory reports.
+A full-stack inventory management and monitoring application built for
+**MCS313 Advanced Java** at Texas College of Management and IT.
 
-Academic project for **MCS313 Advanced Java** at Texas College of Management and IT.
+The backend is a stateless Spring Boot REST API backed by PostgreSQL 18. The
+frontend is a server-first Next.js App Router application that acts as a
+server-side BFF: Server Components read data, Server Actions write it, and a
+JWT stored in an `httpOnly` cookie is forwarded to Spring Boot server-to-server
+so browser JavaScript never sees the token.
 
 ## Current status
 
-**Phase 11 — Reports complete.** Phases 0–11 are complete: PostgreSQL, the
-Spring Boot skeleton, Flyway schema and entities, JWT authentication, the
-Next.js shell with httpOnly-cookie login, full category, supplier, product, and
-stock movement management, the live inventory dashboard, persisted low-stock
-alerts raised by a scheduled monitor, and asynchronous CSV reports. Reports run
-on a bounded executor with `CompletableFuture` work: `POST /api/reports`
-returns `202` immediately, `GET /api/reports` lists job status newest first,
-`GET /api/reports/{id}` shows one job, and `GET /api/reports/{id}/download`
-streams the finished CSV. Three report types are generated through a
-Strategy-per-type generator family (inventory summary, stock movements, low
-stock) with RFC 4180 quoting and spreadsheet-formula guarding. The Reports page
-requests jobs through a Server Action, refreshes while jobs are active, and
-downloads CSV files through an authenticated same-origin Next.js proxy route
-so the JWT stays in the httpOnly cookie. Next up is Phase 12 (tests and
-hardening).
+**All phases complete (Phases 0–14).**
 
-See [docs/PHASES.md](docs/PHASES.md) for the full phase tracker and acceptance
-criteria.
+- **Foundations** — Docker Compose PostgreSQL 18, Spring Boot 4.2 / Java 25
+  target, Flyway `V1`/`V2` schema with Hibernate validation, BCrypt admin
+  seeding, JWT authentication, and RFC 9457 Problem Details error responses.
+- **Master data** — category, supplier, and product CRUD with validation,
+  search/filter/pagination, case-insensitive uniqueness, protected deletion,
+  and optimistic locking on products (`version` → `409` on stale updates).
+- **Stock ledger** — stock-in, stock-out, and signed adjustment movements
+  guarded by row-level pessimistic locking inside transactions, with an
+  immutable previous/new quantity ledger and history filters.
+- **Dashboard** — KPI cards (products, units on hand, stock value, low-stock
+  count), a 14-day UTC movement-trend chart, category stock chart, low-stock
+  table, and recent movements.
+- **Alerts and notifications** — Strategy-pattern alert rules (out-of-stock
+  takes precedence over low-stock), persisted notifications with a partial
+  unique index limiting one unread alert per product, a scheduled stock monitor
+  (60 seconds by default), read/unread filters, mark-as-read and mark-all-read,
+  and a shell unread badge.
+- **Asynchronous reports** — inventory summary, stock movements, and low-stock
+  CSV reports generated on a bounded `ThreadPoolExecutor` with
+  `CompletableFuture`; `POST /api/reports` returns `202` immediately,
+  `GET /api/reports` and `/api/reports/{id}` track status, and
+  `GET /api/reports/{id}/download` streams completed CSV files with RFC 4180
+  quoting and spreadsheet-formula guarding. Overflow returns `429`, and a
+  Next.js proxy route downloads files without exposing the JWT.
+- **Demand import and forecasting** — UTF-8 CSV demand-history import
+  (`POST /api/forecast/import`) validated end-to-end before atomic
+  all-or-nothing writes, creating/linking categories, suppliers, and products by
+  name/SKU. On-request 12-month SKU forecasts (`GET /api/forecast?months=1..24`)
+  use 12-month seasonal decomposition plus linear trend regression for series
+  with at least 24 months, and a recent 6-month moving average for 12–23 month
+  series; forecasts are never persisted. A `/forecast` dashboard page offers
+  CSV upload with row-level error feedback, a per-SKU summary table, and a
+  Recharts history-plus-forecast chart.
+- **Hardening, tests, and docs** — 128 backend tests (including concurrency
+  tests), 73 frontend Jest tests, security/performance review, CI workflow,
+  OpenAPI contract, Postman collection, diagrams, deployment notes, and
+  screenshots.
+
+See [docs/PHASES.md](docs/PHASES.md) for the full phase tracker, acceptance
+criteria, verification log, and update history.
+
+## Screenshots
+
+Captured from the production build with demo data (the temporary demo records
+were removed afterwards).
+
+- [Login](docs/screenshots/01-login.png)
+- [Dashboard](docs/screenshots/02-dashboard.png)
+- [Products](docs/screenshots/03-products.png)
+- [Stock movements](docs/screenshots/04-stock.png)
+- [Notifications](docs/screenshots/05-notifications.png)
+- [Reports](docs/screenshots/06-reports.png)
 
 ## Architecture
 
 ```text
-Next.js frontend (Server Components + Server Actions)
-        |
-        |  REST / JSON over HTTP (server-to-server)
-        v
-Spring Boot controllers -> services -> Spring Data JPA -> PostgreSQL 18
+Browser (React 19 / Next.js 16.5 App Router)
+   │  Server Components · Server Actions · httpOnly cookie
+   ▼
+Next.js server (server-side BFF)
+   │  REST / JSON + Bearer JWT (server-to-server)
+   ▼
+Spring Boot 4.2 controllers
+   │
+   ├── Services (rules, transactions, locking, report queue)
+   ├── Strategy alert rules · Strategy CSV generators
+   └── Spring Data JPA / Hibernate 7.4
+   ▼
+PostgreSQL 18 (Flyway-managed schema)
 ```
 
-The frontend keeps the JWT in an httpOnly cookie and never exposes it to browser
-JavaScript. Spring Boot remains a stateless REST API secured with JWT.
+Key design choices:
 
-Patterns: layered MVC, Repository, DTO, Strategy for alert rules, constructor
-injection, centralized exception handling, and optimistic/pessimistic locking
-for stock consistency.
+- Layered backend: Controller → Service → Repository with DTO records at the
+  boundary; JPA entities never leave the service layer.
+- Hardened stateless security: JWT validated for signature, issuer, and expiry;
+  only `POST /api/auth/login` and `GET /actuator/health` are public.
+- Frontend gate: `frontend/src/proxy.ts` optimistically redirects
+  unauthenticated requests; the authenticated layout verifies the session with
+  Spring Boot and Server Actions re-check it before mutations.
+- Consistent errors: `/api/**` failures use RFC 9457
+  `application/problem+json`; validation failures include an `errors` field map.
+- Asynchronous reports: jobs are persisted as `PENDING`, dispatched to a
+  bounded worker pool, and updated to `PROCESSING` → `COMPLETED`/`FAILED`.
+  Failed jobs expose only a generic message while the cause is logged
+  server-side.
+- Safe CSV downloads: `Content-Disposition: attachment`, `Cache-Control:
+  no-store`, and `X-Content-Type-Options: nosniff`.
+- Atomic CSV demand import: the full file is parsed and validated (header,
+  row-level types, per-SKU metadata consistency, and at least 12 consecutive
+  months per SKU, with daily rows summed into calendar months) before a single
+  transactional write; any failure rejects the whole file with location-keyed
+  `errors` (`header`, `file`, `line N`, `SKU <sku>`).
+- Demand forecasting on request: `DemandForecaster` applies 12-month seasonal
+  indices and linear regression on deseasonalized demand for series of 24+
+  months (clamped at zero), falling back to the mean of the recent 6 months for
+  12–23 month series. SKUs with stored history are returned ordered by SKU.
 
 ## Technology stack
 
 | Layer | Technology |
 |---|---|
-| Language | Java 25 target (JDK 26 can compile it) |
-| Backend | Spring Boot 4.2.x, Spring MVC, Spring Security 7 |
+| Language | Java 25 target (JDK 25+; verified with JDK 26 compiling `--release 25`) |
+| Backend | Spring Boot 4.2.0, Spring MVC, Spring Security 7 |
 | Persistence | Spring Data JPA, Hibernate 7.4, Flyway |
 | Database | PostgreSQL 18 |
-| Frontend | Next.js 16.5.x, React 19.3, TypeScript 7.0 |
+| Frontend | Next.js 16.5, React 19.3, TypeScript 7.0 |
 | Styling / charts | Tailwind CSS 4.3, Recharts 3.11 |
-| Build | Maven Wrapper (Phase 1), npm |
-| Testing | JUnit 5, Mockito, Testcontainers, Postman, Jest |
+| Build | Maven Wrapper (npm for frontend) |
+| Testing | JUnit 5, Mockito, Jest, Testing Library, Postman, CI (GitHub Actions) |
 
 ## Repository layout
 
 ```text
 .
-├── backend/            # Spring Boot API (Phase 1+)
-├── frontend/           # Next.js app (Phase 4+)
-├── docs/               # Phase tracker, diagrams, Postman, screenshots
-├── docker-compose.yml  # PostgreSQL 18 for local development
-├── .env.example        # Required environment variables (no secrets)
+├── backend/                    # Spring Boot REST API
+│   ├── src/main/java/          # Controllers, services, repositories, security, reports, forecast
+│   ├── src/main/resources/
+│   │   └── db/migration/       # Flyway V1__init.sql, V2__products_sku_lower_unique.sql, V3__demand_forecast.sql
+│   └── src/test/java/          # 128 unit/integration/concurrency tests
+├── frontend/                   # Next.js App Router application
+│   ├── public/sample-demand-history.csv  # Sample import file (9 SKUs, 3 categories, 60 months)
+│   ├── src/app/                # Login, dashboard, categories, suppliers, products,
+│   │                           # stock, notifications, reports, forecast, download proxy
+│   ├── src/lib/                # Server-only API client, session cookie, formatting
+│   ├── src/__tests__/ + lib/__tests__/  # 11 Jest suites, 73 tests
+│   └── jest.config.mjs         # Jest via next/jest
+├── docs/
+│   ├── PHASES.md
+│   ├── openapi.yaml
+│   ├── MCS313.postman_collection.json
+│   ├── sample-demand-history.csv
+│   ├── DIAGRAMS.md
+│   ├── DEPLOYMENT.md
+│   ├── SECURITY_AND_PERFORMANCE_REVIEW.md
+│   └── screenshots/
+├── docker/
+│   └── init/01-create-test-database.sql
+├── .github/workflows/ci.yml
+├── docker-compose.yml          # PostgreSQL 18 on host port 5433
+├── .env.example
 └── README.md
 ```
 
 ## Prerequisites
 
 - Docker Desktop with Docker Compose
-- Java 25 or newer (the build targets Java 25)
-- Node.js 20.9 or newer (Node 24 tested) and npm
+- Java 25 or newer (`backend/pom.xml` targets Java 25; Maven Wrapper included,
+  no global Maven needed)
+- Node.js 20.9 or newer — Node.js 24 LTS is recommended and tested
+- npm
 - Git
-
-Maven does not need to be installed globally; use the included wrapper
-(`backend\mvnw.cmd`).
 
 ## Quick start (local)
 
@@ -86,39 +174,42 @@ Maven does not need to be installed globally; use the included wrapper
    Copy-Item .env.example .env
    ```
 
-2. Set `DB_PASSWORD` to a strong local password and generate a JWT secret:
+2. Replace the placeholders in `.env`: set `DB_PASSWORD`, generate a base64
+   256-bit `JWT_SECRET`, and set `APP_ADMIN_PASSWORD`:
 
    ```powershell
    node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
    ```
 
-3. Start PostgreSQL:
+   Keep `DB_PORT=5433` when using the included Compose file.
+
+3. Start PostgreSQL 18:
 
    ```powershell
    docker compose up -d
-   ```
-
-   > The compose file publishes PostgreSQL on host port `5433` by default to
-   > avoid clashing with a local PostgreSQL installation on `5432`.
-
-4. Verify the container is healthy:
-
-   ```powershell
    docker compose ps
    ```
 
-   The `db` service should report `healthy`.
+   The `db` service should report `healthy`. Compose publishes PostgreSQL on
+   `localhost:5433` to avoid clashing with a local `5432` instance.
 
-5. Run the backend (Flyway applies the schema automatically):
+4. Run the backend (Flyway applies migrations automatically):
 
    ```powershell
    cd backend
    .\mvnw.cmd spring-boot:run
    ```
 
-   Verify `http://localhost:8080/actuator/health` returns `status: UP`.
+   Verify the public probe returns `UP`:
 
-6. Verify authentication with the administrator from `.env`:
+   ```powershell
+   curl.exe http://localhost:8080/actuator/health
+   ```
+
+   The seeded administrator is created on the first start from
+   `APP_ADMIN_USERNAME` / `APP_ADMIN_PASSWORD`.
+
+5. Verify authentication from the API:
 
    ```powershell
    $login = Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/auth/login `
@@ -128,73 +219,186 @@ Maven does not need to be installed globally; use the included wrapper
      -Headers @{ Authorization = "Bearer $($login.accessToken)" }
    ```
 
-   The response returns the JWTs `role` claim (`ADMIN`) and the current user.
-
-7. Configure and run the frontend (in a second terminal):
+6. Configure and run the frontend (in a second terminal):
 
    ```powershell
    cd frontend
    Copy-Item .env.example .env.local
-   npm install
+   npm ci
    npm run dev
    ```
 
-   Open `http://localhost:3000` and sign in with the administrator username and
-   password from `.env` (`APP_ADMIN_USERNAME` / `APP_ADMIN_PASSWORD`).
-
-   To verify the production build instead:
+   For the production build instead:
 
    ```powershell
    npm run build
    npm run start
    ```
 
-8. Verify the frontend quality gates:
+7. Open `http://localhost:3000`, sign in with the administrator credentials
+   from `.env`, and use the dashboard. Unauthenticated visits redirect to
+   `/login`.
 
-   ```powershell
-   npm run lint
-   npm run typecheck
-   npm run build
-   ```
-
-9. Stop the database without deleting data:
+8. Stop the database without deleting data:
 
    ```powershell
    docker compose down
    ```
 
-   To reset local data, use `docker compose down -v`. This is destructive and
-   only intended for local development.
+   `docker compose down -v` resets local data (destructive; development only).
 
-## Frontend toolchain
+## Environment variables
 
-The frontend targets TypeScript 7, but `typescript-eslint` still needs the
-TypeScript 6 compiler API. Following the official TypeScript 7 side-by-side
-guidance, `frontend/package.json` installs:
+Full descriptions and production guidance are in
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
-- `@typescript/native` as an npm alias for TypeScript 7, which provides the
-  `tsc` binary used by `npm run typecheck`.
-- `typescript` as an npm alias for `@typescript/typescript6`, which provides the
-  API used by ESLint and the Next.js build type checker.
+### Backend (process environment or optional `../.env`)
 
-This keeps the project on the TypeScript 7 compiler for explicit type checking
-while ESLint remains functional. See `frontend/.npmrc` for the accompanying
-peer-dependency note.
+| Variable | Default | Purpose |
+|---|---|---|
+| `DB_HOST` / `DB_PORT` | `localhost` / `5433` | PostgreSQL address |
+| `DB_NAME` / `DB_USERNAME` / `DB_PASSWORD` | `imd` / `imd` / required | Database credentials |
+| `JWT_SECRET` | required | Base64-encoded 256-bit HMAC secret |
+| `JWT_ISSUER` / `JWT_EXPIRATION_MINUTES` | `inventory-dashboard-api` / `480` | Token issuer and lifetime |
+| `APP_ADMIN_USERNAME` / `APP_ADMIN_PASSWORD` / `APP_ADMIN_FULL_NAME` | `admin` / required / `System Administrator` | First-start administrator seeder |
+| `APP_SEED_DEMO` | `false` | Demo-related configuration flag |
+| `APP_MONITOR_ENABLED` / `APP_MONITOR_INTERVAL_MS` / `APP_MONITOR_INITIAL_DELAY_MS` | `true` / `60000` / `15000` | Scheduled low-stock monitor |
+| `APP_REPORT_WORKERS` / `APP_REPORT_QUEUE_CAPACITY` | `2` / `25` | Bounded report executor |
+| `SERVER_PORT` | `8080` | HTTP port |
+| `SPRING_PROFILES_ACTIVE` | `dev` | Use `prod` in production |
 
-## Security notes
+### Frontend (`frontend/.env.local` or process environment)
 
-- `.env` is ignored by Git; only `.env.example` is committed.
-- Set `APP_ADMIN_PASSWORD` and a base64 256-bit `JWT_SECRET`; the backend refuses
-  to start without a valid JWT secret.
-- Never commit real passwords, JWT secrets, or connection strings with credentials.
-- The browser never receives the JWT: the Next.js server stores it in an
-  httpOnly, SameSite=Lax cookie and forwards it to Spring Boot server-side.
-- The frontend proxy only performs optimistic redirects. The authenticated
-  dashboard layout verifies the token with the API, and Server Actions must do
-  the same before mutating data.
-- The local PostgreSQL port is exposed on `localhost` for development only.
+| Variable | Default | Purpose |
+|---|---|---|
+| `API_URL` | `http://localhost:8080` | Server-only Spring Boot base URL |
+| `AUTH_COOKIE_NAME` | `imd_session` | `httpOnly` session cookie name |
+
+Never prefix these with `NEXT_PUBLIC_`; they are server-side only.
+
+## API overview
+
+Base URL: `http://localhost:8080`. All endpoints except `POST /api/auth/login`
+and `GET /actuator/health` require `Authorization: Bearer <JWT>`. Pagination
+uses zero-based `page`, `size` (default 20, max 100; reports default 10), and
+`sort` (`field,direction`).
+
+| Area | Endpoints |
+|---|---|
+| Auth | `POST /api/auth/login`, `GET /api/auth/me` |
+| Categories | `GET/POST /api/categories`, `GET/PUT/DELETE /api/categories/{id}` |
+| Suppliers | `GET/POST /api/suppliers`, `GET/PUT/DELETE /api/suppliers/{id}` |
+| Products | `GET/POST /api/products`, `GET/PUT/DELETE /api/products/{id}` |
+| Stock | `GET/POST /api/stock-movements` |
+| Dashboard | `GET /api/dashboard/summary` |
+| Notifications | `GET /api/notifications`, `GET /api/notifications/unread-count`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all` |
+| Reports | `POST /api/reports` (`202`), `GET /api/reports`, `GET /api/reports/{id}`, `GET /api/reports/{id}/download` |
+| Forecast | `POST /api/forecast/import` (multipart `file`), `GET /api/forecast?months=1..24` (default 12) |
+| Actuator | `GET /actuator/health` (public, status only), `GET /actuator/info` (authenticated, `{}`) |
+
+Error responses on `/api/**` are RFC 9457 `application/problem+json` with
+`title`, `status`, `detail`, `instance`, `timestamp`, and an optional `errors`
+map for validation/business failures.
+
+- **OpenAPI contract:** [docs/openapi.yaml](docs/openapi.yaml) — OpenAPI 3.0.3,
+  21 paths / 32 operations (30 API operations matching the controllers plus the
+  two actuator endpoints).
+- **Postman collection:** [docs/MCS313.postman_collection.json](docs/MCS313.postman_collection.json)
+  — 10 folders and 56 requests with test scripts; set the `password` collection
+  variable and run **Auth → Login** first to capture the JWT for later
+  requests. The Forecast folder imports `docs/sample-demand-history.csv`
+  (run Postman from the repository root or re-select the file).
+
+### Demand history CSV import and forecast
+
+Upload a UTF-8 CSV (maximum 2 MB / 10,000 data rows) from the **Demand
+forecast** page or `POST /api/forecast/import` as a multipart `file` part. A
+sample file with 60 consecutive monthly rows for 9 SKUs across 3 categories
+(540 rows) is available at
+[docs/sample-demand-history.csv](docs/sample-demand-history.csv) (also served at
+`/sample-demand-history.csv` for download from the UI).
+
+- **Required columns:** `sku`, `date` (`YYYY-MM-DD`; monthly rows use the first
+  of the month), and `demand_qty` (integer ≥ 0). Daily rows with the same schema
+  are accepted and summed into calendar months.
+- **Optional columns:** `product_name`, `category`, `unit_price` (plain decimal,
+  no currency symbol or thousands separator), `supplier`, `minimum_stock_level`.
+  Extra columns are ignored. No customer, order, or personal data is accepted.
+- **Validation:** the entire file is validated before anything is saved — strict
+  header, row-level numbers/dates, consistent per-SKU metadata, and at least 12
+  consecutive months per SKU (no gaps). Any error rejects the file with no
+  partial writes and returns row-level reasons keyed by `header`, `file`,
+  `line N`, or `SKU <sku>`.
+- **Import behavior:** existing categories/suppliers/products are matched by
+  case-insensitive name/SKU and missing ones are auto-created; affected SKUs have
+  their previous monthly history replaced atomically. Existing product metadata
+  is not overwritten. Missing metadata for new products defaults to name = SKU,
+  category `Uncategorized`, unit price 0, minimum stock level 0, no supplier.
+- **Forecast model:** 12-month horizon by default (`months` accepts 1–24).
+  SKUs with at least 24 monthly observations use 12-month seasonal indices plus
+  a linear trend fitted to deseasonalized demand; 12–23 month series use the
+  recent 6-month moving average. Forecast quantities are clamped at zero and
+  computed on request (never stored).
+
+## Testing and quality gates
+
+Final verification run on 2026-12-16:
+
+| Check | Command | Result |
+|---|---|---|
+| Backend tests | `cd backend; .\mvnw.cmd test` | `BUILD SUCCESS` — 128 tests, 0 failures, 0 errors |
+| Frontend lint | `cd frontend; npm run lint` | Exit code 0 |
+| Frontend type check | `cd frontend; npm run typecheck` | Exit code 0 (TypeScript 7 compiler) |
+| Frontend tests | `cd frontend; npm test -- --ci` | 11 suites, 73 tests passed |
+| Frontend production build | `cd frontend; npm run build` | Exit code 0; dynamic routes compiled (including `/forecast`) |
+| Documentation validation | `node` script with `js-yaml` | OpenAPI parsed, 32 operations (30 API ops), 47 refs resolved; Postman JSON/scripts valid (10 folders, 56 requests) |
+| Live smoke test | Node script against running backend + Next.js dev server | 24/24 checks passed: login, atomic CSV rejection with row errors, 9-SKU/540-row sample import, 12/24-month forecasts, re-import replacement, 401/400/415 responses, authenticated `/forecast` SSR, `/login` redirects, sample download; smoke records removed afterwards |
+
+Backend integration tests run against the separate `imd_test` database on
+`localhost:5433` (created by `docker/init/01-create-test-database.sql` or by the
+CI PostgreSQL service). The test profile disables the scheduled monitor and
+uses its own administrator credentials.
+
+Continuous integration is defined in
+[.github/workflows/ci.yml](.github/workflows/ci.yml) and runs on pushes to
+`main` and pull requests:
+
+- **backend** — PostgreSQL 18 service (`5433:5432`, `imd_test`), Temurin JDK 25,
+  Maven Wrapper tests, Surefire report artifact on failure.
+- **frontend** — Node.js 24, `npm ci`, lint, type check, Jest tests, production
+  build.
 
 ## Documentation
 
-- [Phase tracker](docs/PHASES.md)
-- Final proposal: `docs/MCS313_Proposal.pdf` (added during the documentation phase)
+- [Phase tracker and verification log](docs/PHASES.md)
+- [OpenAPI 3.0.3 specification](docs/openapi.yaml)
+- [Postman collection](docs/MCS313.postman_collection.json)
+- [Diagrams: ER, use-case, and async report sequence](docs/DIAGRAMS.md)
+- [Deployment notes](docs/DEPLOYMENT.md)
+- [Security and performance review](docs/SECURITY_AND_PERFORMANCE_REVIEW.md)
+- [Screenshots](docs/screenshots/)
+
+## Frontend toolchain note
+
+The frontend targets TypeScript 7, while `typescript-eslint` still requires the
+TypeScript 6 compiler API. `frontend/package.json` therefore installs
+`@typescript/native` as the TypeScript 7 compiler used by `npm run typecheck`
+and aliases `typescript` to `@typescript/typescript6` for ESLint and the
+Next.js build type checker. See `frontend/.npmrc` for the peer-dependency note.
+
+## Security and operational notes
+
+- `.env` files are ignored by Git; only `.env.example` placeholders are
+  committed. The backend refuses to start without a valid 256-bit
+  `JWT_SECRET`.
+- The JWT is stored in an `httpOnly`, `SameSite=Lax` cookie (`Secure` in
+  production when served over HTTPS) and never exposed to browser JavaScript.
+- `/actuator/health` exposes only overall status and groups; actuator endpoints
+  other than `health` and info are not exposed, and `/actuator/info` requires
+  authentication and returns `{}`.
+- The Next.js app drops `X-Powered-By` and sets `X-Content-Type-Options`,
+  `X-Frame-Options`, `Referrer-Policy`, and `Permissions-Policy` headers.
+- The project was verified locally on Windows with Docker PostgreSQL 18, JDK 26
+  targeting Java 25, and Node.js 24. No cloud deployment is included; see
+  [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for production build, reverse proxy,
+  and operating guidance.

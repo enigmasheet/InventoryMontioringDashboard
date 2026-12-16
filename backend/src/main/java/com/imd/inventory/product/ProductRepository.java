@@ -1,6 +1,7 @@
 package com.imd.inventory.product;
 
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -19,6 +20,18 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 	boolean existsBySkuIgnoreCase(String sku);
 
 	boolean existsBySkuIgnoreCaseAndIdNot(String sku, Long id);
+
+	@EntityGraph(attributePaths = { "category", "supplier" })
+	Optional<Product> findBySkuIgnoreCase(String sku);
+
+	/** Bulk lookup used by the CSV import to link rows to existing products. */
+	@Query("""
+			select p from Product p
+			join fetch p.category
+			left join fetch p.supplier
+			where lower(p.sku) in :skus
+			""")
+	List<Product> findAllByLowerSkuIn(@Param("skus") Collection<String> skus);
 
 	@EntityGraph(attributePaths = { "category", "supplier" })
 	@Query("select p from Product p where p.id = :id")

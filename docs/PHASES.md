@@ -17,12 +17,17 @@ Status values: `Pending`, `In progress`, `Done`, `Blocked`.
 | 10 | Alerts and notifications | Strategy-based rules, notifications table/API, scheduled monitor, UI | Done |
 | 11 | Reports | Bounded executor, `CompletableFuture` CSV generation, download proxy, reports page | Done |
 | 12 | Tests and hardening | Unit/slice/integration/concurrency tests, security and performance review, CI | Done |
-| 13 | Documentation and demo | README, ER/use-case diagrams, Postman collection, screenshots, optional deployment | Pending |
+| 13 | Documentation and demo | README, ER/use-case diagrams, Postman collection, screenshots, optional deployment | Done |
+| 14 | Demand CSV import and forecasting | Validated atomic CSV import (`POST /api/forecast/import`), seasonal+trend and moving-average forecasts (`GET /api/forecast`), Flyway `V3`, `/forecast` UI with chart and table, tests and docs | Done |
 
 ## Current focus
 
-Phase 13: documentation and demo (README finalization, ER/use-case diagrams,
-OpenAPI spec, Postman collection, screenshots, deployment notes).
+All phases complete (Phases 0–14). Phase 14 (demand CSV import and
+forecasting) is complete: Flyway `V3__demand_forecast.sql`, validated
+all-or-nothing CSV import with row-level errors, on-request forecasts using
+seasonal decomposition + linear trend (or recent 6-month moving average for
+12–23 month series), the `/forecast` dashboard page with Recharts chart, sample
+CSV, tests, and OpenAPI/Postman/README updates.
 
 ## Local toolchain
 
@@ -89,9 +94,30 @@ OpenAPI spec, Postman collection, screenshots, deployment notes).
 | 2026-12-16 | 12 | `npm run lint` / `npm run typecheck` / `npm run build` | Exit code 0 for all three; 6 test suites, 47 tests; production build compiled with `/reports` and `/reports/[id]/download` dynamic routes. |
 | 2026-12-16 | 12 | Live HTTP hardening checks (restarted backend and frontend) | `GET /actuator/health` returned `{"groups":["liveness","readiness"],"status":"UP"}` with no components or paths; `GET /actuator/info` returned `401` unauthenticated and `{}` with a valid JWT; authenticated unknown path returned `404 application/problem+json`; `DELETE /api/auth/login` returned `405 application/problem+json` with `Allow: POST`; `GET /api/reports` with a token returned `200`; `GET /login` headers included `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, and no `X-Powered-By`. |
 | 2026-12-16 | 12 | `.github/workflows/ci.yml` parsed with `js-yaml` | Valid YAML; jobs `backend` (PostgreSQL 18 service mapped `5433:5432`, DB `imd_test`, Temurin JDK 25, Maven wrapper tests, Surefire artifact on failure) and `frontend` (Node 24, npm cache, `npm ci`, lint, typecheck, `npm test -- --ci`, production build). Security and performance findings recorded in `docs/SECURITY_AND_PERFORMANCE_REVIEW.md`. |
+| 2026-12-16 | 13 | OpenAPI/Postman validation script (`js-yaml`, Node 24) | OpenAPI 3.0.3 parsed: 19 paths, 30 operations (28 controller-matched API operations plus public `/actuator/health` and authenticated `/actuator/info`), 40 `$ref`s resolved, every operation has tags, summary, and responses. Postman v2.1 parsed: 9 folders, 53 requests, 53 test scripts compile, 16 template variables resolved, and every raw body is valid JSON after variable substitution. |
+| 2026-12-16 | 13 | Live capture (`agent-browser`, production build, demo data) | Seeded 3 categories, 2 suppliers, 6 products, 15 stock movements (backdated across 10 days), 4 low-stock/out-of-stock notifications raised by the scheduled monitor (3 unread, 1 read), and 3 completed report jobs (inventory summary, stock movements, low stock). Captured `docs/screenshots/01-login.png`, `02-dashboard.png` (both Recharts charts rendered), `03-products.png`, `04-stock.png`, `05-notifications.png`, and `06-reports.png`. Temporary data was removed afterwards: users=1 (admin), all other tables 0, Flyway `V2`. |
+| 2026-12-16 | 13 | `.\mvnw.cmd --batch-mode --no-transfer-progress test` | `BUILD SUCCESS` — 92 tests, 0 failures, 0 errors, 0 skipped. |
+| 2026-12-16 | 13 | `npm run lint` / `npm run typecheck` / `npm test -- --ci` / `npm run build` | Exit codes 0, 0, 0, 0; Jest 6 suites / 47 tests passed; production build succeeded with dynamic routes compiled. |
 
 ## Update log
 
+- 2026-12-16 — Phase 13 completed. Finalized `README.md` (status, features,
+  architecture, environment variables, API overview, testing results, and
+  documentation links), added `docs/openapi.yaml` (OpenAPI 3.0.3 covering all
+  28 controller-matched API operations plus public `/actuator/health` and
+  authenticated `/actuator/info`), `docs/MCS313.postman_collection.json`
+  (9 folders, 53 requests with login token capture and assertions), and
+  `docs/DIAGRAMS.md` (Mermaid ER diagram for the 7 tables with index notes,
+  administrator/scheduler use-case diagram, and asynchronous CSV report
+  sequence). Added `docs/DEPLOYMENT.md` (environment variables, database
+  provisioning, production build, TLS reverse proxy example, operating
+  checklist, and troubleshooting) and captured 6 production-build screenshots
+  in `docs/screenshots/`. Removed `show-details: always` from the `dev` profile
+  so health details stay hidden in every profile. Captured screenshots with
+  seeded demo data, then removed all temporary records (database back to the
+  seeded administrator only; Flyway still `V2`). Verified documentation
+  parsing, 92 backend tests, frontend lint/typecheck, 47 Jest tests, and the
+  production build. All phases complete.
 - 2026-12-16 — Phase 12 completed. Hardened both tiers: failed report jobs now
   store only a generic client message while the exception is logged server-side;
   `ApiExceptionHandler` maps framework 404/405/415 failures to `problem+json`
@@ -224,3 +250,31 @@ OpenAPI spec, Postman collection, screenshots, deployment notes).
   routes. Login verifies existing cookies server-side to avoid redirect loops.
   TypeScript 7 remains the compiler for `npm run typecheck`; tooling uses the
   official TypeScript 6 API compatibility alias.
+- 2026-12-16 — Phase 14 completed. Added Flyway `V3__demand_forecast.sql`
+  (`demand_history` with per-product monthly rows, non-negative quantity check,
+  unique `(product_id, period_start)`, cascade on product deletion) and the
+  `forecast` package: `DemandCsvParser` validates the whole UTF-8 CSV before any
+  writes (required `sku`/`date`/`demand_qty`, optional metadata columns, strict
+  header, daily-to-monthly aggregation, per-SKU metadata consistency, at least
+  12 consecutive months per SKU, 10,000-row cap, location-keyed errors),
+  `ForecastService` imports atomically (auto-creating/linking categories,
+  suppliers, and products case-insensitively, replacing affected SKUs' prior
+  history) and computes forecasts on request, and `DemandForecaster` applies
+  12-month seasonal indices plus linear trend regression for 24+ month series or
+  a recent 6-month moving average for 12–23 month series. Added `POST
+  /api/forecast/import` (multipart, 2 MB limit, 400/401/413 problem responses)
+  and `GET /api/forecast?months=12` (1–24). Added the `/forecast` page with CSV
+  upload/validation feedback, sample CSV download (`9 SKUs`, 3 categories, 60
+  months, 540 rows), per-SKU summary table, and Recharts history + forecast
+  chart, plus proxy/auth gating and nav entry. Backend: 24 test classes /
+  128 tests passing (including `CsvReaderTest`, `DemandCsvParserTest`,
+  `DemandForecasterTest`, `ForecastApiTest`). Frontend: lint, typecheck,
+  `11 suites / 73 tests`, and production build passing. Updated OpenAPI
+  (21 paths / 32 operations), Postman collection (10 folders / 56 requests),
+  and README. Live smoke test against the running backend (Flyway V3 applied to
+  `imd`) and Next.js dev server passed 24/24 checks (auth, rejected CSV atomicity
+  with row-level errors, 9-SKU/540-row sample import, `SEASONAL_TREND` 12/24-month
+  forecasts, re-import replacement without duplicates, 401/400/415 responses,
+  authenticated `/forecast` server render, unauthenticated redirects, sample CSV
+  download); smoke-test products, suppliers, categories, and demand history were
+  removed afterwards.

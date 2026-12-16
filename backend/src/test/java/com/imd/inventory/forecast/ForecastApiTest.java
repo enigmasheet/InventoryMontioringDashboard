@@ -1,0 +1,451 @@
+package com.imd.inventory.forecast;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.IntFunction;
+
+import com.imd.inventory.category.Category;
+import com.imd.inventory.category.CategoryRepository;
+import com.imd.inventory.product.Product;
+import com.imd.inventory.product.ProductRepository;
+import com.imd.inventory.supplier.Supplier;
+import com.imd.inventory.supplier.SupplierRepository;
+import com.jayway.jsonpath.JsonPath;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
+import org.springframework.transaction.annotation.Transactional;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Transactional
+class ForecastApiTest {
+
+	private static final String LOGIN_BODY = """
+			{"username":"test-admin","password":"test-admin-password"}
+			""";
+
+	@Autowired
+	private MockMvc mockMvc;
+
+	@Autowired
+	private ProductRepository productRepository;
+
+	@Autowired
+	private CategoryRepository categoryRepository;
+
+	@Autowired
+	private SupplierRepository supplierRepository;
+
+	@Autowired
+	private JdbcTemplate jdbcTemplate;
+
+	private String token;
+
+	@BeforeEach
+	void signIn() throws Exception {
+		MvcResult result = mockMvc.perform(post("/api/auth/login")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(LOGIN_BODY))
+				.andExpect(status().isOk())
+				.andReturn();
+		token = JsonPath.read(result.getResponse().getContentAsString(StandardCharsets.UTF_8),
+				"$.accessToken");
+	}
+
+	@Test
+	void requiresAuthenticationForImportAndForecast() throws Exception {
+		mockMvc.perform(get("/api/forecast"))
+				.andExpect(status().isUnauthorized());
+
+		mockMvc.perform(multipart("/api/forecast/import")
+						.file(csvFile("sku,date,demand_qty\n")))
+				.andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void importCreatesCatalogRecordsAndForecastReturnsTwelveMonths() throws Exception {
+		String suffix = UUID.randomUUID().toString().substring(0, 8);
+		String alphaSku = "ALPHA-" + suffix;
+		String betaSku = "BETA-" + suffix;
+		String alphaName = "Alpha Cola " + suffix;
+		String betaName = "Beta Water " + suffix;
+		String alphaCategory = "Beverages " + suffix;
+		String betaCategory = "Snacks " + suffix;
+		String alphaSupplier = "Acme " + suffix;
+		String csv = new CsvBuilder()
+				.addMonthly(alphaSku, LocalDate.of(2023, 1, 1), 24, i -> 10 * (i % 12 + 1), alphaName,
+						alphaCategory, "12.50", alphaSupplier, "10")
+				.addMonthly(betaSku, LocalDate.of(2023, 1, 1), 24, i -> 50, betaName, betaCategory, "", "", "")
+				.build();
+
+		mockMvc.perform(authorizedImport(csv))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.productsImported").value(2))
+				.andExpect(jsonPath("$.productsCreated").value(2))
+				.andExpect(jsonPath("$.categoriesCreated").value(2))
+				.andExpect(jsonPath("$.suppliersCreated").value(1))
+				.andExpect(jsonPath("$.monthlyObservations").value(48))
+				.andExpect(jsonPath("$.periodStart").value("2023-01-01"))
+				.andExpect(jsonPath("$.periodEnd").value("2024-12-01"))
+				.andExpect(jsonPath("$.products[0].sku").value(alphaSku))
+				.andExpect(jsonPath("$.products[0].name").value(alphaName))
+				.andExpect(jsonPath("$.products[0].category").value(alphaCategory))
+				.andExpect(jsonPath("$.products[0].supplier").value(alphaSupplier))
+				.andExpect(jsonPath("$.products[0].created").value(true))
+				.andExpect(jsonPath("$.products[0].historyMonths").value(24))
+				.andExpect(jsonPath("$.products[0].totalDemand").value(1560))
+				.andExpect(jsonPath("$.products[0].periodStart").value("2023-01-01"))
+				.andExpect(jsonPath("$.products[0].periodEnd").value("2024-12-01"))
+				.andExpect(jsonPath("$.products[1].sku").value(betaSku))
+				.andExpect(jsonPath("$.products[1].category").value(betaCategory))
+				.andExpect(jsonPath("$.products[1].supplier").doesNotExist())
+				.andExpect(jsonPath("$.products[1].historyMonths").value(24))
+				.andExpect(jsonPath("$.products[1].totalDemand").value(1200));
+
+		Product alpha = productRepository.findBySkuIgnoreCase(alphaSku).orElseThrow();
+		assertThat(alpha.getName()).isEqualTo(alphaName);
+		assertThat(alpha.getCategory().getName()).isEqualTo(alphaCategory);
+		assertThat(alpha.getSupplier().getName()).isEqualTo(alphaSupplier);
+		assertThat(alpha.getUnitPrice()).isEqualByComparingTo("12.50");
+		assertThat(alpha.getMinimumStockLevel()).isEqualTo(10);
+		assertThat(alpha.getQuantityOnHand()).isZero();
+		Product beta = productRepository.findBySkuIgnoreCase(betaSku).orElseThrow();
+		assertThat(beta.getSupplier()).isNull();
+		assertThat(beta.getUnitPrice()).isEqualByComparingTo(BigDecimal.ZERO);
+		assertThat(beta.getMinimumStockLevel()).isZero();
+		assertThat(countHistory(alphaSku)).isEqualTo(24);
+
+		MvcResult forecastResult = mockMvc.perform(authorized(get("/api/forecast")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.forecastMonths").value(12))
+				.andReturn();
+		String forecastBody = forecastResult.getResponse().getContentAsString(StandardCharsets.UTF_8);
+		Map<String, Object> alphaForecast = findProduct(forecastBody, alphaSku);
+		assertThat(alphaForecast.get("name")).isEqualTo(alphaName);
+		assertThat(alphaForecast.get("category")).isEqualTo(alphaCategory);
+		assertThat(alphaForecast.get("supplier")).isEqualTo(alphaSupplier);
+		assertThat(alphaForecast.get("model")).isEqualTo("SEASONAL_TREND");
+		assertThat(alphaForecast.get("historyMonths")).isEqualTo(24);
+		assertThat(alphaForecast.get("historyStart")).isEqualTo("2023-01-01");
+		assertThat(alphaForecast.get("historyEnd")).isEqualTo("2024-12-01");
+		assertThat(alphaForecast.get("averageMonthlyDemand")).isEqualTo(65);
+		assertThat(alphaForecast.get("forecastTotal")).isEqualTo(780);
+		List<Map<String, Object>> history = listOf(alphaForecast.get("history"));
+		assertThat(history).hasSize(24);
+		assertThat(history.get(0)).containsEntry("period", "2023-01-01").containsEntry("demandQuantity", 10);
+		assertThat(history.get(23)).containsEntry("period", "2024-12-01").containsEntry("demandQuantity", 120);
+		List<Map<String, Object>> forecast = listOf(alphaForecast.get("forecast"));
+		assertThat(forecast).hasSize(12);
+		assertThat(forecast.get(0)).containsEntry("period", "2025-01-01").containsEntry("forecastQuantity", 10);
+		assertThat(forecast.get(11)).containsEntry("period", "2025-12-01").containsEntry("forecastQuantity", 120);
+
+		Map<String, Object> betaForecast = findProduct(forecastBody, betaSku);
+		assertThat(betaForecast.get("model")).isEqualTo("SEASONAL_TREND");
+		assertThat(betaForecast.get("averageMonthlyDemand")).isEqualTo(50);
+		assertThat(betaForecast.get("forecastTotal")).isEqualTo(600);
+		assertThat(listOf(betaForecast.get("forecast"))).allSatisfy(
+				point -> assertThat(point.get("forecastQuantity")).isEqualTo(50));
+
+		MvcResult sixMonths = mockMvc.perform(authorized(get("/api/forecast").param("months", "6")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.forecastMonths").value(6))
+				.andReturn();
+		Map<String, Object> alphaSix = findProduct(
+				sixMonths.getResponse().getContentAsString(StandardCharsets.UTF_8), alphaSku);
+		List<Map<String, Object>> sixForecast = listOf(alphaSix.get("forecast"));
+		assertThat(sixForecast).hasSize(6);
+		assertThat(sixForecast.get(5)).containsEntry("period", "2025-06-01").containsEntry("forecastQuantity", 60);
+		assertThat(alphaSix.get("forecastTotal")).isEqualTo(210);
+	}
+
+	@Test
+	void importAppliesDefaultsForMissingOptionalProductMetadata() throws Exception {
+		String suffix = UUID.randomUUID().toString().substring(0, 8);
+		String sku = "DEFAULTS-" + suffix;
+		String csv = new CsvBuilder()
+				.addMonthly(sku, LocalDate.of(2023, 1, 1), 12, i -> 10, "", "", "", "", "")
+				.build();
+
+		mockMvc.perform(authorizedImport(csv))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.products[0].name").value(sku))
+				.andExpect(jsonPath("$.products[0].category").value("Uncategorized"))
+				.andExpect(jsonPath("$.products[0].supplier").doesNotExist());
+
+		Product product = productRepository.findBySkuIgnoreCase(sku).orElseThrow();
+		assertThat(product.getName()).isEqualTo(sku);
+		assertThat(product.getCategory().getName()).isEqualTo("Uncategorized");
+		assertThat(product.getSupplier()).isNull();
+		assertThat(product.getUnitPrice()).isEqualByComparingTo(BigDecimal.ZERO);
+		assertThat(product.getMinimumStockLevel()).isZero();
+	}
+
+	@Test
+	void reimportReplacesHistoryAndLinksExistingProductCaseInsensitively() throws Exception {
+		String suffix = UUID.randomUUID().toString().substring(0, 8);
+		String storedSku = "LEGACY-" + suffix;
+		String categoryName = "Legacy Cat " + suffix;
+		String supplierName = "Legacy Sup " + suffix;
+		Category category = categoryRepository.saveAndFlush(new Category(categoryName, null));
+		Supplier supplier = supplierRepository.saveAndFlush(new Supplier(supplierName, null, null, null, null));
+		Product existing = new Product(storedSku, "Keep Me " + suffix, null, category, supplier,
+				new BigDecimal("9.99"), 7, 3);
+		existing = productRepository.saveAndFlush(existing);
+
+		String firstCsv = new CsvBuilder()
+				.addMonthly(storedSku.toLowerCase(), LocalDate.of(2022, 1, 1), 12, i -> 10, "Different Name",
+						"New Cat " + suffix, "99.99", "New Sup " + suffix, "99")
+				.build();
+
+		mockMvc.perform(authorizedImport(firstCsv))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.productsImported").value(1))
+				.andExpect(jsonPath("$.productsCreated").value(0))
+				.andExpect(jsonPath("$.categoriesCreated").value(0))
+				.andExpect(jsonPath("$.suppliersCreated").value(0))
+				.andExpect(jsonPath("$.monthlyObservations").value(12))
+				.andExpect(jsonPath("$.products[0].sku").value(storedSku))
+				.andExpect(jsonPath("$.products[0].name").value("Keep Me " + suffix))
+				.andExpect(jsonPath("$.products[0].category").value(categoryName))
+				.andExpect(jsonPath("$.products[0].supplier").value(supplierName))
+				.andExpect(jsonPath("$.products[0].created").value(false));
+
+		Product reloaded = productRepository.findBySkuIgnoreCase(storedSku).orElseThrow();
+		assertThat(reloaded.getId()).isEqualTo(existing.getId());
+		assertThat(reloaded.getName()).isEqualTo("Keep Me " + suffix);
+		assertThat(reloaded.getCategory().getId()).isEqualTo(category.getId());
+		assertThat(reloaded.getSupplier().getId()).isEqualTo(supplier.getId());
+		assertThat(reloaded.getUnitPrice()).isEqualByComparingTo("9.99");
+		assertThat(reloaded.getMinimumStockLevel()).isEqualTo(3);
+		assertThat(reloaded.getQuantityOnHand()).isEqualTo(7);
+		assertThat(categoryRepository.existsByNameIgnoreCase("New Cat " + suffix)).isFalse();
+		assertThat(supplierRepository.existsByNameIgnoreCase("New Sup " + suffix)).isFalse();
+		assertThat(countHistory(storedSku)).isEqualTo(12);
+		assertThat(countProducts(storedSku)).isEqualTo(1);
+
+		String secondCsv = new CsvBuilder()
+				.addMonthly(storedSku.toLowerCase(), LocalDate.of(2023, 1, 1), 14, i -> 20, "", "", "", "", "")
+				.build();
+		mockMvc.perform(authorizedImport(secondCsv))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.productsCreated").value(0))
+				.andExpect(jsonPath("$.monthlyObservations").value(14))
+				.andExpect(jsonPath("$.periodStart").value("2023-01-01"))
+				.andExpect(jsonPath("$.periodEnd").value("2024-02-01"));
+
+		assertThat(countHistory(storedSku)).isEqualTo(14);
+		Integer oldPeriodRows = jdbcTemplate.queryForObject("""
+				select count(*) from demand_history h
+				join products p on p.id = h.product_id
+				where lower(p.sku) = ? and h.period_start = ?
+				""", Integer.class, storedSku.toLowerCase(), LocalDate.of(2022, 1, 1));
+		assertThat(oldPeriodRows).isZero();
+
+		MvcResult forecastResult = mockMvc.perform(authorized(get("/api/forecast")))
+				.andExpect(status().isOk())
+				.andReturn();
+		Map<String, Object> forecast = findProduct(
+				forecastResult.getResponse().getContentAsString(StandardCharsets.UTF_8), storedSku);
+		assertThat(forecast.get("model")).isEqualTo("MOVING_AVERAGE");
+		assertThat(forecast.get("historyMonths")).isEqualTo(14);
+		assertThat(forecast.get("historyStart")).isEqualTo("2023-01-01");
+		assertThat(forecast.get("historyEnd")).isEqualTo("2024-02-01");
+		assertThat(forecast.get("averageMonthlyDemand")).isEqualTo(20);
+		assertThat(forecast.get("forecastTotal")).isEqualTo(240);
+		assertThat(listOf(forecast.get("forecast"))).allSatisfy(
+				point -> assertThat(point.get("forecastQuantity")).isEqualTo(20));
+	}
+
+	@Test
+	void invalidRowsReturnLineErrorsAndWriteNothing() throws Exception {
+		String sku = "INVALID-" + UUID.randomUUID().toString().substring(0, 8);
+		String csv = "sku,date,demand_qty\n"
+				+ sku + ",2023-01-01,10\n"
+				+ sku + ",2023-02-01,-5\n"
+				+ sku + ",not-a-date,5\n";
+
+		MvcResult result = mockMvc.perform(authorizedImport(csv))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.title").value("Validation failed"))
+				.andReturn();
+		Map<String, Object> errors = errorsOf(result);
+		assertThat(errors.keySet()).contains("line 3", "line 4");
+		assertThat(String.valueOf(errors.get("line 3"))).contains("demand_qty must be a whole number");
+		assertThat(String.valueOf(errors.get("line 4")))
+				.contains("date must be a valid date in YYYY-MM-DD format");
+		assertThat(countProducts(sku)).isZero();
+		assertThat(countHistory(sku)).isZero();
+
+		String missingHeader = "sku,date\n" + sku + ",2023-01-01\n";
+		MvcResult headerResult = mockMvc.perform(authorizedImport(missingHeader))
+				.andExpect(status().isBadRequest())
+				.andReturn();
+		assertThat(String.valueOf(errorsOf(headerResult).get("header"))).contains("demand_qty");
+	}
+
+	@Test
+	void rejectsShortAndNonConsecutiveSeries() throws Exception {
+		String shortSku = "SHORT-" + UUID.randomUUID().toString().substring(0, 8);
+		String shortCsv = new CsvBuilder()
+				.addMonthly(shortSku, LocalDate.of(2023, 1, 1), 5, i -> 10, "", "", "", "", "")
+				.build();
+		MvcResult shortResult = mockMvc.perform(authorizedImport(shortCsv))
+				.andExpect(status().isBadRequest())
+				.andReturn();
+		assertThat(String.valueOf(errorsOf(shortResult).get("SKU " + shortSku)))
+				.contains("at least 12 consecutive months (found 5)");
+		assertThat(countProducts(shortSku)).isZero();
+
+		String gapSku = "GAP-" + UUID.randomUUID().toString().substring(0, 8);
+		CsvBuilder gapCsv = new CsvBuilder();
+		LocalDate start = LocalDate.of(2023, 1, 1);
+		for (int i = 0; i < 13; i++) {
+			if (i == 5) {
+				continue;
+			}
+			gapCsv.addMonthly(gapSku, start.plusMonths(i), 1, ignored -> 10, "", "", "", "", "");
+		}
+		MvcResult gapResult = mockMvc.perform(authorizedImport(gapCsv.build()))
+				.andExpect(status().isBadRequest())
+				.andReturn();
+		assertThat(String.valueOf(errorsOf(gapResult).get("SKU " + gapSku))).contains("gap after 2023-05-01");
+		assertThat(countProducts(gapSku)).isZero();
+	}
+
+	@Test
+	void rejectsMissingPartAndNonUtf8File() throws Exception {
+		mockMvc.perform(multipart("/api/forecast/import")
+						.header("Authorization", "Bearer " + token))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.title").value("Malformed request"))
+				.andExpect(jsonPath("$.detail").value(
+						"The request must be multipart/form-data with a 'file' part"));
+
+		MvcResult invalidUtf8 = mockMvc.perform(multipart("/api/forecast/import")
+						.file(new MockMultipartFile("file", "demand.csv", "text/csv",
+								new byte[] { (byte) 0xFF, (byte) 0xFE, 0x00 }))
+						.header("Authorization", "Bearer " + token))
+				.andExpect(status().isBadRequest())
+				.andReturn();
+		assertThat(String.valueOf(errorsOf(invalidUtf8).get("file"))).contains("UTF-8");
+	}
+
+	@Test
+	void rejectsOutOfRangeForecastMonthsAndNonNumericParam() throws Exception {
+		MvcResult outOfRange = mockMvc.perform(authorized(get("/api/forecast").param("months", "0")))
+				.andExpect(status().isBadRequest())
+				.andReturn();
+		assertThat(String.valueOf(errorsOf(outOfRange).get("months"))).contains("between 1 and 24");
+
+		mockMvc.perform(authorized(get("/api/forecast").param("months", "abc")))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.title").value("Malformed request"))
+				.andExpect(jsonPath("$.detail").value("Parameter 'months' has an invalid value"));
+	}
+
+	@Test
+	void forecastWithoutAnyHistoryReturnsEmptyArray() throws Exception {
+		mockMvc.perform(authorized(get("/api/forecast")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.forecastMonths").value(12))
+				.andExpect(jsonPath("$.products").isArray());
+	}
+
+	private MockMultipartHttpServletRequestBuilder authorizedImport(String csv) {
+		return multipart("/api/forecast/import")
+				.file(csvFile(csv))
+				.header("Authorization", "Bearer " + token);
+	}
+
+	private static MockMultipartFile csvFile(String csv) {
+		return new MockMultipartFile("file", "demand-history.csv", "text/csv",
+				csv.getBytes(StandardCharsets.UTF_8));
+	}
+
+	private MockHttpServletRequestBuilder authorized(MockHttpServletRequestBuilder request) {
+		return request.header("Authorization", "Bearer " + token);
+	}
+
+	private long countProducts(String sku) {
+		Long count = jdbcTemplate.queryForObject("select count(*) from products where lower(sku) = ?", Long.class,
+				sku.toLowerCase());
+		return count == null ? 0 : count;
+	}
+
+	private long countHistory(String sku) {
+		Long count = jdbcTemplate.queryForObject("""
+				select count(*) from demand_history h
+				join products p on p.id = h.product_id
+				where lower(p.sku) = ?
+				""", Long.class, sku.toLowerCase());
+		return count == null ? 0 : count;
+	}
+
+	private static Map<String, Object> errorsOf(MvcResult result) throws Exception {
+		return JsonPath.read(result.getResponse().getContentAsString(StandardCharsets.UTF_8), "$.errors");
+	}
+
+	private static Map<String, Object> findProduct(String body, String sku) {
+		List<Map<String, Object>> matches = JsonPath.read(body,
+				"$.products[?(@.sku == '" + sku + "')]");
+		assertThat(matches).as("forecast for SKU %s", sku).hasSize(1);
+		return matches.get(0);
+	}
+
+	@SuppressWarnings("unchecked")
+	private static List<Map<String, Object>> listOf(Object value) {
+		return (List<Map<String, Object>>) value;
+	}
+
+	private static String csvCell(String value) {
+		if (value == null || value.isEmpty()) {
+			return "";
+		}
+		return "\"" + value.replace("\"", "\"\"") + "\"";
+	}
+
+	private final class CsvBuilder {
+
+		private final StringBuilder csv = new StringBuilder(
+				"sku,date,demand_qty,product_name,category,unit_price,supplier,minimum_stock_level\n");
+
+		CsvBuilder addMonthly(String sku, LocalDate start, int months, IntFunction<Integer> demand,
+				String productName, String category, String unitPrice, String supplier, String minimumStock) {
+			for (int i = 0; i < months; i++) {
+				csv.append(csvCell(sku)).append(',').append(start.plusMonths(i)).append(',')
+						.append(demand.apply(i)).append(',').append(csvCell(productName)).append(',')
+						.append(csvCell(category)).append(',').append(unitPrice).append(',')
+						.append(csvCell(supplier)).append(',').append(minimumStock).append('\n');
+			}
+			return this;
+		}
+
+		String build() {
+			return csv.toString();
+		}
+	}
+}

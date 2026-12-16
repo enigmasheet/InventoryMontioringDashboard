@@ -215,6 +215,81 @@ export interface ReportJob {
   completedAt?: string | null;
 }
 
+export interface DemandHistoryPoint {
+  /** First day of the month in ISO form, e.g. `2023-01-01`. */
+  period: string;
+  demandQuantity: number;
+}
+
+export interface DemandForecastPoint {
+  /** First day of the forecast month in ISO form, e.g. `2026-01-01`. */
+  period: string;
+  forecastQuantity: number;
+}
+
+export type ForecastModel = "SEASONAL_TREND" | "MOVING_AVERAGE";
+
+/** One SKU's stored monthly history and its next-months demand forecast. */
+export interface ProductForecast {
+  productId: number;
+  sku: string;
+  name: string;
+  category: string;
+  supplier?: string;
+  unitPrice: number;
+  averageMonthlyDemand: number;
+  model: ForecastModel;
+  historyMonths: number;
+  historyStart: string;
+  historyEnd: string;
+  forecastTotal: number;
+  history: DemandHistoryPoint[];
+  forecast: DemandForecastPoint[];
+}
+
+/** Response returned by `GET /api/forecast?months=12`. */
+export interface DemandForecastResponse {
+  forecastMonths: number;
+  products: ProductForecast[];
+}
+
+/** Per-SKU row in the CSV import result. */
+export interface ImportedProductSummary {
+  sku: string;
+  name: string;
+  category: string;
+  supplier?: string;
+  created: boolean;
+  historyMonths: number;
+  totalDemand: number;
+  periodStart: string;
+  periodEnd: string;
+}
+
+/** Response returned by `POST /api/forecast/import`. */
+export interface DemandImportSummary {
+  productsImported: number;
+  productsCreated: number;
+  categoriesCreated: number;
+  suppliersCreated: number;
+  monthlyObservations: number;
+  periodStart: string;
+  periodEnd: string;
+  products: ImportedProductSummary[];
+}
+
+/** Response returned by `POST /api/admin/reset`. */
+export interface ResetSummaryResponse {
+  demandHistoryDeleted: number;
+  notificationsDeleted: number;
+  reportJobsDeleted: number;
+  stockMovementsDeleted: number;
+  productsDeleted: number;
+  suppliersDeleted: number;
+  categoriesDeleted: number;
+  usersPreserved: number;
+}
+
 /** RFC 9457 problem detail returned by the Spring Boot API. */
 export interface ProblemDetail {
   type?: string;

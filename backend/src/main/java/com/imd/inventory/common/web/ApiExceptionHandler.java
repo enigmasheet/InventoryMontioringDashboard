@@ -5,7 +5,9 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import com.imd.inventory.admin.ResetInProgressException;
 import com.imd.inventory.auth.InvalidCredentialsException;
+import com.imd.inventory.forecast.CsvImportException;
 import com.imd.inventory.report.ReportNotReadyException;
 import com.imd.inventory.report.ReportQueueFullException;
 
@@ -20,6 +22,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
@@ -27,6 +30,9 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
@@ -62,6 +68,19 @@ public class ApiExceptionHandler {
 		return problem(HttpStatus.CONFLICT, "Report not ready", ex.getMessage(), request);
 	}
 
+	@ExceptionHandler(ResetInProgressException.class)
+	public ResponseEntity<ProblemDetail> handleResetInProgress(ResetInProgressException ex,
+			HttpServletRequest request) {
+		return problem(HttpStatus.CONFLICT, "Reset unavailable", ex.getMessage(), request);
+	}
+
+	@ExceptionHandler(AccessDeniedException.class)
+	public ResponseEntity<ProblemDetail> handleAccessDenied(AccessDeniedException ex,
+			HttpServletRequest request) {
+		return problem(HttpStatus.FORBIDDEN, "Forbidden",
+				"You do not have permission to perform this action", request);
+	}
+
 	@ExceptionHandler(ReportQueueFullException.class)
 	public ResponseEntity<ProblemDetail> handleReportQueueFull(ReportQueueFullException ex,
 			HttpServletRequest request) {
@@ -90,6 +109,34 @@ public class ApiExceptionHandler {
 				request);
 		problem.setProperty("errors", ex.getErrors());
 		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(problem);
+	}
+
+	@ExceptionHandler(CsvImportException.class)
+	public ResponseEntity<ProblemDetail> handleCsvImport(CsvImportException ex, HttpServletRequest request) {
+		ProblemDetail problem = problemBody(HttpStatus.BAD_REQUEST, "Validation failed", ex.getMessage(),
+				request);
+		problem.setProperty("errors", ex.getErrors());
+		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(problem);
+	}
+
+	@ExceptionHandler(MaxUploadSizeExceededException.class)
+	public ResponseEntity<ProblemDetail> handleMaxUploadSize(MaxUploadSizeExceededException ex,
+			HttpServletRequest request) {
+		return problem(HttpStatus.valueOf(413), "File too large",
+				"The uploaded CSV exceeds the maximum allowed size", request);
+	}
+
+	@ExceptionHandler(MissingServletRequestPartException.class)
+	public ResponseEntity<ProblemDetail> handleMissingPart(MissingServletRequestPartException ex,
+			HttpServletRequest request) {
+		return problem(HttpStatus.BAD_REQUEST, "Malformed request",
+				"The request must be multipart/form-data with a 'file' part", request);
+	}
+
+	@ExceptionHandler(MultipartException.class)
+	public ResponseEntity<ProblemDetail> handleMultipart(MultipartException ex, HttpServletRequest request) {
+		return problem(HttpStatus.BAD_REQUEST, "Malformed request",
+				"The multipart request could not be read", request);
 	}
 
 	@ExceptionHandler(MethodArgumentNotValidException.class)

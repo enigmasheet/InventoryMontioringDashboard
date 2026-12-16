@@ -22,6 +22,7 @@ describe("proxy gate", () => {
     "/stock",
     "/reports",
     "/reports/7/download",
+    "/forecast",
     "/notifications",
   ])("redirects %s to /login without a session cookie", (path) => {
     const response = proxy(new NextRequest(`http://localhost:3000${path}`));
@@ -30,7 +31,7 @@ describe("proxy gate", () => {
     expect(target(response)).toBe("/login");
   });
 
-  it.each(["/dashboard", "/reports/7/download", "/notifications"])(
+  it.each(["/dashboard", "/reports/7/download", "/forecast", "/notifications"])(
     "lets %s through when a session cookie is present",
     (path) => {
       const request = new NextRequest(`http://localhost:3000${path}`, {
@@ -77,6 +78,7 @@ describe("proxy gate", () => {
         "/suppliers/:path*",
         "/stock/:path*",
         "/reports/:path*",
+        "/forecast/:path*",
         "/notifications/:path*",
       ]),
     );

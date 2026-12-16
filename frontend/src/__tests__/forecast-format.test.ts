@@ -1,10 +1,14 @@
 import type { ProductForecast } from "@/lib/api-types";
 import {
   buildForecastChartData,
+  filterForecastHistory,
+  formatForecastPeriod,
+  formatMetric,
   formatMonth,
   formatPeriodRange,
   formatUnits,
   modelLabel,
+  parseForecastGranularity,
 } from "@/lib/forecast-format";
 
 function product(overrides: Partial<ProductForecast> = {}): ProductForecast {
@@ -20,6 +24,9 @@ function product(overrides: Partial<ProductForecast> = {}): ProductForecast {
     historyStart: "2023-01-01",
     historyEnd: "2023-02-01",
     forecastTotal: 45,
+    backtestMae: 2.5,
+    backtestMape: 12.34,
+    backtestHoldoutMonths: 3,
     history: [
       { period: "2023-01-01", demandQuantity: 10 },
       { period: "2023-02-01", demandQuantity: 20 },
@@ -63,5 +70,52 @@ describe("forecast formatting helpers", () => {
 
     expect(points).toHaveLength(2);
     expect(points.every((point) => point.forecast === null)).toBe(true);
+  });
+
+  it("parses granularity from URL values case-insensitively with a monthly fallback", () => {
+    expect(parseForecastGranularity("quarterly")).toBe("QUARTERLY");
+    expect(parseForecastGranularity(["weekly"])).toBe("WEEKLY");
+    expect(parseForecastGranularity("YEARLY")).toBe("YEARLY");
+    expect(parseForecastGranularity(undefined)).toBe("MONTHLY");
+    expect(parseForecastGranularity("DAILY")).toBe("MONTHLY");
+  });
+
+  it("formats periods for each reporting granularity", () => {
+    expect(formatForecastPeriod("2025-01-01", "MONTHLY")).toBe("Jan 2025");
+    expect(formatForecastPeriod("2025-01-01", "QUARTERLY")).toBe("Q1 2025");
+    expect(formatForecastPeriod("2025-04-01", "QUARTERLY")).toBe("Q2 2025");
+    expect(formatForecastPeriod("2025-01-01", "YEARLY")).toBe("2025");
+    expect(formatForecastPeriod("2024-12-30", "WEEKLY")).toBe("Week of 30 Dec 2024");
+    expect(formatPeriodRange("2025-01-01", "2025-04-01", "QUARTERLY")).toBe(
+      "Q1 2025 – Q2 2025",
+    );
+  });
+
+  it("formats metric values and falls back for non-finite numbers", () => {
+    expect(formatMetric(12.346)).toBe("12.35");
+    expect(formatMetric(Number.NaN)).toBe("—");
+  });
+
+  it("filters displayed history by the selected month window", () => {
+    const long = product({
+      historyEnd: "2024-12-01",
+      history: [
+        { period: "2024-01-01", demandQuantity: 10 },
+        { period: "2024-06-01", demandQuantity: 20 },
+        { period: "2024-07-01", demandQuantity: 30 },
+        { period: "2024-12-01", demandQuantity: 40 },
+      ],
+    });
+
+    expect(filterForecastHistory(long, "all").map((point) => point.period)).toEqual([
+      "2024-01-01",
+      "2024-06-01",
+      "2024-07-01",
+      "2024-12-01",
+    ]);
+    expect(filterForecastHistory(long, 6).map((point) => point.period)).toEqual([
+      "2024-07-01",
+      "2024-12-01",
+    ]);
   });
 });

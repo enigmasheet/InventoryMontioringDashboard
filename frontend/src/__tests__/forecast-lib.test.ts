@@ -28,7 +28,11 @@ function jsonResponse(body: unknown, status = 200, contentType = "application/js
 
 describe("forecast API helpers", () => {
   it("loads the forecast for the requested horizon with the bearer token", async () => {
-    const payload: DemandForecastResponse = { forecastMonths: 12, products: [] };
+    const payload: DemandForecastResponse = {
+      forecastMonths: 12,
+      granularity: "MONTHLY",
+      products: [],
+    };
     fetchMock.mockResolvedValue(jsonResponse(payload));
 
     const result = await getDemandForecast("jwt-token", 12);
@@ -36,12 +40,42 @@ describe("forecast API helpers", () => {
     expect(result).toEqual(payload);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0];
-    expect(String(url)).toMatch(/\/api\/forecast\?months=12$/);
+    expect(String(url)).toMatch(/\/api\/forecast\?months=12&granularity=MONTHLY$/);
     expect(init?.method).toBe("GET");
     expect(init?.cache).toBe("no-store");
     const headers = init?.headers as Headers;
     expect(headers.get("Authorization")).toBe("Bearer jwt-token");
     expect(headers.get("Accept")).toBe("application/json");
+  });
+
+  it("requests the selected granularity and validates required response fields", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse({ forecastMonths: 6, granularity: "QUARTERLY", products: [] }),
+    );
+
+    await expect(getDemandForecast("jwt-token", 6, "QUARTERLY")).resolves.toEqual({
+      forecastMonths: 6,
+      granularity: "QUARTERLY",
+      products: [],
+    });
+    expect(String(fetchMock.mock.calls[0][0])).toMatch(
+      /\/api\/forecast\?months=6&granularity=QUARTERLY$/,
+    );
+  });
+
+  it("rejects malformed forecast payloads with an upstream ApiError", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        forecastMonths: 12,
+        granularity: "MONTHLY",
+        products: [{ sku: "SKU-1", history: "not-an-array" }],
+      }),
+    );
+
+    await expect(getDemandForecast("jwt-token")).rejects.toMatchObject({
+      name: "ApiError",
+      status: 502,
+    });
   });
 
   it("uploads the CSV as multipart form data without overriding the boundary", async () => {

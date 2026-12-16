@@ -104,9 +104,11 @@ export default async function ForecastPage({ searchParams }: ForecastPageProps) 
             <CardHeader>
               <CardTitle>Forecast summary by SKU</CardTitle>
               <CardDescription>
-                One row per SKU with stored demand history, aggregated into{" "}
-                {granularityAdjective(granularity)} periods. Totals cover the next{" "}
-                {forecast.forecastMonths} months ({forecast.forecastMonths >= granularityMonths(granularity) ? `${periodNoun(granularity, Math.ceil(forecast.forecastMonths / granularityMonths(granularity)))}` : ""}).
+                One row per SKU with stored demand history. Totals cover the next{" "}
+                {forecast.forecastMonths} months, reported as{" "}
+                {granularityAdjective(granularity)} periods. Seasonal + trend uses 12-month
+                seasonal indices plus linear regression; series shorter than 24 months use a recent
+                6-month moving average instead.
               </CardDescription>
             </CardHeader>
             <CardContent className="px-0">
@@ -206,9 +208,8 @@ export default async function ForecastPage({ searchParams }: ForecastPageProps) 
           <ForecastMethodologyCard />
 
           <p className="text-xs text-muted-foreground">
-            Showing {forecast.products.length} {productWord} over {forecast.forecastMonths}{" "}
-            months reported as {forecast.forecastMonths === 1 ? "" : ""}
-            {forecast.products[0]?.forecast.length ?? 0} {periodWord} per SKU.
+            Showing {forecast.products.length} {productWord} over {forecast.forecastMonths} months
+            reported as {forecast.products[0]?.forecast.length ?? 0} {periodWord} per SKU.
             {granularity === "WEEKLY" &&
               " Weekly points are a derived day-weighted allocation of stored monthly history and forecast."}
           </p>
@@ -259,17 +260,4 @@ export default async function ForecastPage({ searchParams }: ForecastPageProps) 
       )}
     </div>
   );
-}
-
-function granularityMonths(granularity: "WEEKLY" | "MONTHLY" | "QUARTERLY" | "YEARLY"): number {
-  switch (granularity) {
-    case "QUARTERLY":
-      return 3;
-    case "YEARLY":
-      return 12;
-    case "WEEKLY":
-    case "MONTHLY":
-    default:
-      return 1;
-  }
 }

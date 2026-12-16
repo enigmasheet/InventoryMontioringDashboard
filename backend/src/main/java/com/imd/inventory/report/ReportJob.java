@@ -1,6 +1,7 @@
 package com.imd.inventory.report;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 
 import com.imd.inventory.user.User;
 
@@ -73,13 +74,13 @@ public class ReportJob {
 	@PrePersist
 	void onCreate() {
 		if (createdAt == null) {
-			createdAt = Instant.now();
+			createdAt = nowMicros();
 		}
 	}
 
 	public void markProcessing() {
 		status = ReportStatus.PROCESSING;
-		startedAt = Instant.now();
+		startedAt = nowMicros();
 		errorMessage = null;
 	}
 
@@ -88,14 +89,27 @@ public class ReportJob {
 		this.content = content;
 		this.rowCount = rowCount;
 		this.status = ReportStatus.COMPLETED;
-		this.completedAt = Instant.now();
+		this.completedAt = nowMicros();
 		this.errorMessage = null;
 	}
 
 	public void fail(String errorMessage) {
-		this.status = ReportStatus.FAILED;
-		this.errorMessage = errorMessage;
-		this.completedAt = Instant.now();
+		status = ReportStatus.FAILED;
+		this.errorMessage = truncate(errorMessage);
+		this.completedAt = nowMicros();
+	}
+
+	/** Current UTC instant at the microsecond precision the database columns store. */
+	private static Instant nowMicros() {
+		return Instant.now().truncatedTo(ChronoUnit.MICROS);
+	}
+
+	private static String truncate(String value) {
+		if (value == null || value.isBlank()) {
+			return "Report generation failed";
+		}
+		String trimmed = value.trim();
+		return trimmed.length() > 500 ? trimmed.substring(0, 500) : trimmed;
 	}
 
 	public Long getId() {

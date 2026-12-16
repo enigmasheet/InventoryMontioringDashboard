@@ -7,9 +7,21 @@ Academic project for **MCS313 Advanced Java** at Texas College of Management and
 
 ## Current status
 
-**Phase 3 — JWT authentication.** Phases 0–2 (PostgreSQL, Spring Boot skeleton,
-Flyway schema, JPA entities) are complete. The API now seeds an administrator,
-issues 8-hour JWTs at `POST /api/auth/login`, and protects every other endpoint.
+**Phase 11 — Reports complete.** Phases 0–11 are complete: PostgreSQL, the
+Spring Boot skeleton, Flyway schema and entities, JWT authentication, the
+Next.js shell with httpOnly-cookie login, full category, supplier, product, and
+stock movement management, the live inventory dashboard, persisted low-stock
+alerts raised by a scheduled monitor, and asynchronous CSV reports. Reports run
+on a bounded executor with `CompletableFuture` work: `POST /api/reports`
+returns `202` immediately, `GET /api/reports` lists job status newest first,
+`GET /api/reports/{id}` shows one job, and `GET /api/reports/{id}/download`
+streams the finished CSV. Three report types are generated through a
+Strategy-per-type generator family (inventory summary, stock movements, low
+stock) with RFC 4180 quoting and spreadsheet-formula guarding. The Reports page
+requests jobs through a Server Action, refreshes while jobs are active, and
+downloads CSV files through an authenticated same-origin Next.js proxy route
+so the JWT stays in the httpOnly cookie. Next up is Phase 12 (tests and
+hardening).
 
 See [docs/PHASES.md](docs/PHASES.md) for the full phase tracker and acceptance
 criteria.
@@ -27,9 +39,9 @@ Spring Boot controllers -> services -> Spring Data JPA -> PostgreSQL 18
 The frontend keeps the JWT in an httpOnly cookie and never exposes it to browser
 JavaScript. Spring Boot remains a stateless REST API secured with JWT.
 
-Planned patterns: layered MVC, Repository, DTO, Strategy for alert rules,
-constructor injection, centralized exception handling, and optimistic/pessimistic
-locking for stock consistency.
+Patterns: layered MVC, Repository, DTO, Strategy for alert rules, constructor
+injection, centralized exception handling, and optimistic/pessimistic locking
+for stock consistency.
 
 ## Technology stack
 

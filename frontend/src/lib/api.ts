@@ -60,8 +60,9 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     return undefined as T;
   }
 
+  // RFC 9457 errors use `application/problem+json`, which is JSON too.
   const contentType = response.headers.get("content-type") ?? "";
-  const payload: unknown = contentType.includes("application/json")
+  const payload: unknown = contentType.includes("json")
     ? await response.json().catch(() => null)
     : await response.text();
 

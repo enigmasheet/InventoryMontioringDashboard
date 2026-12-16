@@ -5,7 +5,8 @@ import { logoutAction } from "@/app/actions/auth";
 import { AppSidebar, BrandMark } from "@/components/layout/app-sidebar";
 import { SideNav } from "@/components/layout/side-nav";
 import { Button } from "@/components/ui/button";
-import { requireUser } from "@/lib/auth";
+import { requireSessionToken, requireUser } from "@/lib/auth";
+import { getUnreadNotificationCountSafe } from "@/lib/notifications";
 
 /**
  * Every route in this group is authenticated, so there is no meaningful static
@@ -30,13 +31,14 @@ function initialsFor(fullName: string, username: string): string {
 }
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
-  const user = await requireUser();
+  const [user, token] = await Promise.all([requireUser(), requireSessionToken()]);
+  const unreadCount = await getUnreadNotificationCountSafe(token);
   const initials = initialsFor(user.fullName, user.username);
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[16rem_1fr]">
       <aside className="hidden border-r bg-sidebar lg:sticky lg:top-0 lg:block lg:h-screen">
-        <AppSidebar />
+        <AppSidebar unreadCount={unreadCount} />
       </aside>
 
       <div className="flex min-h-screen flex-col">
@@ -75,7 +77,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         </header>
 
         <div className="border-b px-4 py-2 lg:hidden">
-          <SideNav variant="mobile" />
+          <SideNav variant="mobile" unreadCount={unreadCount} />
         </div>
 
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 lg:px-8 lg:py-8">

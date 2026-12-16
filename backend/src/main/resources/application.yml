@@ -50,11 +50,19 @@ management:
         include: health,info
   endpoint:
     health:
+      # Public health probe returns overall status only (no components or paths).
+      show-components: never
       show-details: never
 
 app:
   seed-demo: ${APP_SEED_DEMO:false}
-  monitor-interval-ms: ${APP_MONITOR_INTERVAL_MS:60000}
+  monitor:
+    enabled: ${APP_MONITOR_ENABLED:true}
+    interval-ms: ${APP_MONITOR_INTERVAL_MS:60000}
+    initial-delay-ms: ${APP_MONITOR_INITIAL_DELAY_MS:15000}
+  reports:
+    workers: ${APP_REPORT_WORKERS:2}
+    queue-capacity: ${APP_REPORT_QUEUE_CAPACITY:25}
   admin:
     username: ${APP_ADMIN_USERNAME:admin}
     password: ${APP_ADMIN_PASSWORD:}

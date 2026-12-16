@@ -1,6 +1,7 @@
 package com.imd.inventory.notification;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 
 import com.imd.inventory.product.Product;
 
@@ -70,15 +71,21 @@ public class Notification {
 	@PrePersist
 	void onCreate() {
 		if (createdAt == null) {
-			createdAt = Instant.now();
+			// PostgreSQL stores microsecond precision; truncate so the persisted value matches the first response.
+			createdAt = nowMicros();
 		}
 	}
 
 	public void markRead() {
 		if (status == NotificationStatus.UNREAD) {
 			status = NotificationStatus.READ;
-			readAt = Instant.now();
+			readAt = nowMicros();
 		}
+	}
+
+	/** Current UTC instant at the microsecond precision the database column stores. */
+	public static Instant nowMicros() {
+		return Instant.now().truncatedTo(ChronoUnit.MICROS);
 	}
 
 	public Long getId() {

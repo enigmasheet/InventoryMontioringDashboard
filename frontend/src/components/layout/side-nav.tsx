@@ -10,7 +10,13 @@ function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function SideNav({ variant = "sidebar" }: { variant?: "sidebar" | "mobile" }) {
+export function SideNav({
+  variant = "sidebar",
+  unreadCount = 0,
+}: {
+  variant?: "sidebar" | "mobile";
+  unreadCount?: number;
+}) {
   const pathname = usePathname();
   const isMobile = variant === "mobile";
 
@@ -48,6 +54,20 @@ export function SideNav({ variant = "sidebar" }: { variant?: "sidebar" | "mobile
                   >
                     <Icon className="size-4 shrink-0" aria-hidden="true" />
                     <span>{item.label}</span>
+                    {item.href === "/notifications" && unreadCount > 0 && (
+                      <span
+                        aria-label={`${unreadCount} unread notifications`}
+                        className={cn(
+                          "inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] leading-none font-semibold tabular-nums",
+                          isMobile ? "ml-0.5" : "ml-auto",
+                          active
+                            ? "bg-sidebar-primary-foreground/20 text-sidebar-primary-foreground"
+                            : "bg-destructive text-white",
+                        )}
+                      >
+                        {unreadCount > 99 ? "99+" : unreadCount}
+                      </span>
+                    )}
                   </Link>
                 </li>
               );

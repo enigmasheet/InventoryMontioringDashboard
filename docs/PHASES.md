@@ -8,20 +8,21 @@ Status values: `Pending`, `In progress`, `Done`, `Blocked`.
 | 1 | Backend skeleton | Spring Boot 4.2 / Java 25 target, Maven Wrapper, profiles, Actuator health, database connection | Done |
 | 2 | Schema and entities | Flyway `V1__init.sql`, JPA entities/enums/repositories, `ddl-auto=validate` | Done |
 | 3 | Authentication backend | Seeded admin, BCrypt, JWT login/me endpoints, role-based security | Done |
-| 4 | Frontend shell and login | Next.js App Router, Tailwind, login Server Action, httpOnly cookie, proxy gate, dashboard shell | In progress |
-| 5 | Categories | Category CRUD API + UI, validation, pagination, duplicate handling | Pending |
-| 6 | Suppliers | Supplier CRUD API + UI, validation, pagination | Pending |
-| 7 | Products | Product CRUD, category/supplier relations, search/filter/pagination, optimistic version handling, UI | Pending |
-| 8 | Stock | Stock in/out/adjustment, transactional consistency, history, product stock panel | Pending |
-| 9 | Dashboard | Summary endpoint, KPI cards, charts, recent transactions, low-stock table | Pending |
-| 10 | Alerts and notifications | Strategy-based rules, notifications table/API, scheduled monitor, UI | Pending |
-| 11 | Reports | Bounded executor, `CompletableFuture` CSV generation, download proxy, reports page | Pending |
-| 12 | Tests and hardening | Unit/slice/integration/concurrency tests, security and performance review, CI | Pending |
+| 4 | Frontend shell and login | Next.js App Router, Tailwind, login Server Action, httpOnly cookie, proxy gate, dashboard shell | Done |
+| 5 | Categories | Category CRUD API + UI, validation, pagination, duplicate handling | Done |
+| 6 | Suppliers | Supplier CRUD API + UI, validation, pagination | Done |
+| 7 | Products | Product CRUD, category/supplier relations, search/filter/pagination, optimistic version handling, UI | Done |
+| 8 | Stock | Stock in/out/adjustment, transactional consistency, history, product stock panel | Done |
+| 9 | Dashboard | Summary endpoint, KPI cards, charts, recent transactions, low-stock table | Done |
+| 10 | Alerts and notifications | Strategy-based rules, notifications table/API, scheduled monitor, UI | Done |
+| 11 | Reports | Bounded executor, `CompletableFuture` CSV generation, download proxy, reports page | Done |
+| 12 | Tests and hardening | Unit/slice/integration/concurrency tests, security and performance review, CI | Done |
 | 13 | Documentation and demo | README, ER/use-case diagrams, Postman collection, screenshots, optional deployment | Pending |
 
 ## Current focus
 
-Phase 4: scaffold the Next.js App Router frontend, implement the login Server Action with an httpOnly cookie, and build the dashboard shell.
+Phase 13: documentation and demo (README finalization, ER/use-case diagrams,
+OpenAPI spec, Postman collection, screenshots, deployment notes).
 
 ## Local toolchain
 
@@ -51,9 +52,132 @@ Phase 4: scaffold the Next.js App Router frontend, implement the login Server Ac
 | 2026-12-15 | 4 | `npm run lint` | Exit code 0 after aliasing the TypeScript 6 API for `typescript-eslint` |
 | 2026-12-15 | 4 | `npm run typecheck` | Exit code 0 with TypeScript 7.0.2 (`tsc --noEmit`) |
 | 2026-12-15 | 4 | `npm run build` | `next build` succeeded with Cache Components and the proxy registered |
+| 2026-12-15 | 4 | Live HTTP + `agent-browser` (production build) | No cookie on `/dashboard` → 307 `/login`; real login reached `/dashboard` with "Welcome back, System"; `imd_session` cookie was httpOnly, Secure, SameSite=Lax, Path `/`, and `document.cookie` was empty; valid cookie on `/login` → `/dashboard`; forged cookie on `/dashboard` settled on `/login` with no redirect loop; Sign out returned to `/login` and removed the cookie; wrong password stayed on `/login` with "Invalid username or password." |
+| 2026-12-15 | 5 | `.\mvnw.cmd test` | `BUILD SUCCESS`; 13 tests passed (5 auth, 7 category, 1 context); category tests cover CRUD, case-insensitive duplicate create/update, validation, search pagination, 404, and 401 |
+| 2026-12-15 | 5 | `npm run lint` / `npm run typecheck` | Exit code 0 after adding the Categories UI and Server Actions |
+| 2026-12-15 | 5 | `npm run build` | `next build` succeeded; `/categories` is a dynamic server-rendered route |
+| 2026-12-15 | 5 | Live `agent-browser` (production build) | Created and listed categories from the UI; blank name showed "Name is required."; case-insensitive duplicate create and duplicate rename showed the backend 409 message and kept the form open with input preserved; edit saved and closed the inline form; delete cancel/confirm worked and removed the row; search narrowed results, showed an empty state, and cleared; pagination showed 10 per page ("Page 1 of 2"), Next/Previous worked, and search survived paging. Temporary test categories (13) were deleted afterwards; the list returned to the empty state. |
+| 2026-12-15 | 6 | `.\mvnw.cmd test` | `BUILD SUCCESS`; 22 tests passed (5 auth, 7 category, 8 supplier, 1 environment probe, 1 context); supplier tests cover CRUD, case-insensitive duplicate create/update, optional-field normalization, validation, search pagination, 404, and 401 |
+| 2026-12-15 | 6 | `npm run lint` / `npm run typecheck` | Exit code 0 after adding the Suppliers UI and Server Actions |
+| 2026-12-15 | 6 | `npm run build` | `next build` succeeded; `/suppliers` is a dynamic server-rendered route |
+| 2026-12-15 | 6 | Live `agent-browser` (production build) | Created suppliers with all contact fields; blank name showed "Name is required."; backend email validation returned "Email must be a valid email address" with input preserved; case-insensitive duplicate create and duplicate rename showed the backend 409 message and kept the form open; edit saved and closed the inline form; delete cancel/confirm removed the row; search, paging ("Showing 1–10 of 13", "Page 1 of 2"), no-match and out-of-range states worked; deleting a supplier referenced by a product showed the friendly 409 conflict and kept the row. Unauthenticated `/suppliers` returned 307 `/login`. Temporary test data was removed and the UI returned to the empty state. |
+| 2026-12-16 | 9 | `.\mvnw.cmd test` | `BUILD SUCCESS`; 46 tests passed (5 auth, 7 category, 4 dashboard, 10 product, 8 supplier, 8 stock API, 3 stock concurrency, 1 context). `DashboardSummaryApiTest` covers the empty summary (zero counts, empty lists, 14-day zero trend ending today), a seeded aggregate summary (3 products, 3 categories including one without products, 1 supplier, 8 units on hand, stock value `62.00`, 2 low-stock, 1 out-of-stock, 5 movements, category stock `Beverages 5 units / 50.00` and `Snacks 3 units / 12.00`, low-stock ordering with category and price, recent movements newest-first with product/actor enrichment and previous/new quantities, and trend sums of 11 units in, 3 out, 2 absolute adjustment units), the recent-movements cap at 8 while the trend still counts all 10 movements, and 401 without a token. Flyway remained at `V2` with no new migration. |
+| 2026-12-16 | 9 | `npm install recharts@3.11.3` | Added 35 packages, 0 vulnerabilities; Recharts 3.11.3 installed as listed in the proposal technology table |
+| 2026-12-16 | 9 | `npm run lint` / `npm run typecheck` | Exit code 0 after adding dashboard API types, the `getDashboardSummary` server-only helper, KPI cards, Recharts chart wrapper, low-stock table, recent-movements card, and the new dashboard page |
+| 2026-12-16 | 9 | `npm run build` | `next build` succeeded; `/dashboard` is a dynamic server-rendered route and the Recharts client chart module compiled |
+| 2026-12-16 | 9 | Live `agent-browser` + `curl.exe` (production build) | Empty state: header "Inventory dashboard" with greeting, KPIs `0`, `0`, `0.00`, `0`, trend message "No movements in the last 14 days", category message "No category stock yet", "Nothing needs restocking" and "No stock movements yet". Seeded 3 categories (one empty), 1 supplier, 4 products and 10 movements: KPI cards showed 4 products (3 categories · 1 supplier), 9 units on hand, stock value 12.75, 4 low stock (Restock badge, 1 out of stock · 10 movements recorded); the 14-day trend chart rendered an SVG with legend "Stock in", "Stock out", "Adjustment (absolute)", daily ticks 03–16 Dec, and summary "Last 14 days: 40 units in, 18 units out, 13 units adjusted."; the category chart listed Beverages and Snacks (excluding the empty category) with "2 categories holding 9 units.". Low-stock table listed Biscuits 200 g (Out of stock), Chips 100 g (2 vs min 3), Water 1 L (3 vs min 4), Cola 500 ml (4 vs min 5) with Restock links `/stock?productId=20/19/18/17`; recent movements showed the newest 8 of 10 (`-2 6→4`, `-10 10→0`, `+10 0→10`, …) with signed changes and timestamps. "Review low-stock items" navigated to `/dashboard#low-stock-heading`; the first Restock link opened `/stock?productId=20` filtered to Biscuits' two movements. Unauthenticated `/dashboard` returned 307 to `/login`. Temporary data was deleted (all counts back to 0) and the dashboard returned to its empty state. |
+| 2026-12-16 | 10 | `.\mvnw.cmd test` | `BUILD SUCCESS`; 57 tests passed (5 auth, 7 category, 4 dashboard, 10 product, 8 supplier, 8 stock API, 3 stock concurrency, 5 alert-rule unit tests, 5 notification API/monitor tests, 1 monitor concurrency test, 1 context). `AlertRuleTest` covers out-of-stock precedence over low stock (including minimum level 0), low stock below and exactly at the threshold, healthy stock matching no rule, and first-match ordering. `NotificationApiTest` covers 401 on all notification endpoints; monitor creation for out-of-stock and low-stock products with exact messages, quantities and thresholds while skipping healthy products; repeated runs creating no duplicates; newest-first ordering and pagination; unread/read filters; unread count; idempotent mark-as-read preserving `readAt`; mark-all-read; 404 for an unknown alert; and re-alerting only after a stock movement changes the product. `StockMonitorConcurrencyTest` runs 6 overlapping monitor passes over 3 low-stock products and asserts exactly one unread alert per product plus a stable single-run result. Flyway remained at `V2`; no new migration was needed. |
+| 2026-12-16 | 10 | `npm run lint` / `npm run typecheck` | Exit code 0 after adding notification API types, server-only notification helpers, mark-as-read and mark-all-read Server Actions, the alert components, the notifications page, and the shell unread badge |
+| 2026-12-16 | 10 | `npm run build` | `next build` succeeded; `/notifications` is a dynamic server-rendered route |
+| 2026-12-16 | 10 | Live `agent-browser` + `curl.exe` (production build, scheduled monitor enabled) | Empty state: "0 unread", "No notifications yet", the All/Unread/Read filters each showed their empty message, `/notifications?page=2` showed "This page is empty" with "Go to page 1", and the navigation had no badge. Seeded 2 categories and 4 products (Biscuits 200 g 0 vs min 5, Chips 100 g 2 vs min 5, Water 1 L 3 vs min 4, Cola 500 ml 10 vs min 3). The scheduled monitor ran on its own on `scheduling-1` at 16:02:40 and logged "Stock monitor evaluated 3 low-stock products and created 3 notifications": Biscuits as "Out of stock" and Chips/Water as "Low stock", with the healthy Cola skipped. `/notifications` then showed "3 unread", "Mark all read (3)", newest-first rows Water/Chips/Biscuits with severity and Unread badges, timestamps "16 Dec 2026, 10:17 UTC", quantities "3 on hand vs minimum 4", "Showing 1–3 of 3", disabled Previous/Next, and the shell badge `3` (`aria-label="3 unread notifications"`). Marking Chips read updated the row to Read with "Read 16 Dec 2026, 10:18 UTC", removed its button, changed the header to "2 unread" and the shell badge to `2`, and persisted `READ` with `read_at` in PostgreSQL. The Unread filter showed 2 rows; the Read filter showed only Chips, and its "View stock history" link opened `/stock?productId=22` with the ledger filtered to Chips. "Mark all read (2)" made all 3 alerts Read, changed the header to "0 unread", removed the button and the shell badge, and the API returned `unread-count` 0. The next scheduled pass at 16:03:40 evaluated 3 low-stock products and created no new notifications while all 3 stayed Read. After `STOCK_OUT` 1 on Water 1 L (3 → 2, movement 30), the 16:04:40 pass created exactly 1 new notification ("Water 1 L is low on stock: 2 on hand, minimum 4.", UNREAD, quantity 2, threshold 4) while the 3 earlier alerts stayed Read; the page showed "1 unread" and 4 newest-first rows, and marking the new alert read returned the page to "0 unread" with all 4 Read and no shell badge. Unauthenticated `/notifications` returned 307 to `/login` and `/api/notifications/unread-count` returned 401. Temporary data was deleted (categories, suppliers, products, stock transactions, notifications all back to 0; Flyway still `V2`) and the page returned to "No notifications yet". |
+| 2026-12-16 | 8 | `.\mvnw.cmd test` | `BUILD SUCCESS`; 42 tests passed (5 auth, 7 category, 10 product, 8 supplier, 8 stock API, 3 stock concurrency, 1 context). Stock API tests cover stock-in/out/adjustment ledger entries and previous/new quantities, rejection of zero or negative stock-in/out and zero adjustments, insufficient-stock rejection without side effects, overflow guards, request validation, malformed enum/parameter values, unknown product 404, newest-first pagination and product/type filters, and 401. The concurrency test runs real committed transactions: 8 parallel stock-ins lost no updates (final 8 with gapless ledger pairs), 14 parallel stock-outs against 10 units produced exactly 10 successes and 4 business rejections with zero oversell, and a rejected stock-out left no ledger row or quantity change. Flyway remains at `V2`; no new migration was needed. |
+| 2026-12-16 | 8 | `npm run lint` / `npm run typecheck` | Exit code 0 after adding stock types, server-only stock API helpers, the `recordStockMovementAction` Server Action, the movement form, and the ledger page |
+| 2026-12-16 | 8 | `npm run build` | `next build` succeeded; `/stock` is a dynamic server-rendered route and the Phase 8 dashboard edits compiled |
+| 2026-12-16 | 8 | Live `agent-browser` + `curl.exe` (production build) | With no products, `/stock` showed "No stock movements yet" and a "Go to products" card. With two seeded products, client validation showed "Quantity must be greater than zero.", "Adjustment quantity must not be zero.", and "Quantity must be a whole number." while preserving product, type, quantity, and note; stock in of 10 showed "Stock in recorded: 10 units added to “Cola 500 ml”. Stock on hand is now 10.", reset the form, updated the option to "10 on hand", and wrote a ledger row (`+10`, `0→10`, trimmed note "Initial delivery", actor `admin`); stock out of 12 showed "Insufficient stock: only 10 units are available." with the row count unchanged; stock out of 4 produced `-4`, `10→6`; adjustment `-2` produced `-2`, `6→4` with a "Low stock" badge; adjustment `+6` produced `+6` for `4→10`. Seeded data gave 15 movements: page 1 showed "Showing 1–10 of 15", "Page 1 of 2", newest row `-1`, `3→2`, "Low stock", and page 2 showed 5 rows with "Previous". Product filter showed 12 Cola rows, 10 per page, and page 2 preserved `productId=15` ("Showing 11–12 of 12"); combined product+type filter returned the single Chips adjustment with selects preserved; out-of-range filtered page showed "Go to page 1" keeping `productId=16&type=ADJUSTMENT`; unknown product filter showed "No stock movements match the current filters" with "Clear filters". `/products` reflected Cola `2` with "Low stock" and Chips `17`. Dashboard showed "Phase 8 of 13", stock marked "Available", the stock milestone complete, and "Inventory dashboard analytics and charts" as Next. Unauthenticated `/stock` returned 307 `/login`. Temporary data was removed (stock transactions, products, categories, suppliers all back to 0) and `/stock` returned to the empty state. |
+| 2026-12-16 | 11 | `.\mvnw.cmd test -Dtest=CsvWriterTest,ReportJobTest,ReportProcessorTest,ReportJobRecoveryTest,ReportApiTest` | `BUILD SUCCESS`; 23 targeted tests passed. `CsvWriterTest` covers RFC 4180 quoting/escaping, CRLF row endings, null/empty cells, and formula-trigger guarding for `=`, `+`, `-`, `@`, tab and carriage-return prefixes while leaving plain signed numbers untouched. `ReportJobTest` covers microsecond timestamp truncation. `ReportProcessorTest` covers async completion, failed generation with a truncated error message, duplicate dispatch, missing content, and queue rejection. `ReportJobRecoveryTest` re-queues `PENDING` jobs and fails interrupted `PROCESSING` jobs on startup. `ReportApiTest` covers 401 on every report endpoint, 202 job creation and validation 400, worker completion with `COMPLETED` status and row count, CSV headers/rows/quoting per report type, `text/csv;charset=UTF-8` with attachment filename and `no-store`/`nosniff`, 409 for pending/failed downloads, 404 for unknown jobs, newest-first history, and the bounded executor's thread naming. |
+| 2026-12-16 | 11 | `.\mvnw.cmd test` | `BUILD SUCCESS`; 80 tests passed (5 auth, 7 category, 4 dashboard, 10 product, 8 supplier, 8 stock API, 3 stock concurrency, 5 alert-rule, 5 notification API/monitor, 1 monitor concurrency, 7 CSV writer, 3 report job, 6 report processor, 2 report recovery, 5 report API, 1 context). Flyway remained at `V2`; `report_jobs` already existed in `V1__init.sql`. |
+| 2026-12-16 | 11 | `npm run lint` / `npm run typecheck` | Exit code 0 after adding report API types, server-only report helpers, the `requestReportAction` Server Action, the download proxy route, `ReportRequestForm`, `ReportAutoRefresh`, and the Reports page. |
+| 2026-12-16 | 11 | `npm run build` | `next build` succeeded; `/reports` and `/reports/[id]/download` are dynamic server-rendered routes. |
+| 2026-12-16 | 11 | Live `agent-browser` + `curl.exe` (production build) | Seeded 2 categories, 1 supplier, 5 products and 6 movements (including a `=SUM(A1:A2)` note and a quoted comma note). Empty `/reports` showed the request form and empty history. Requesting each report type from the form queued a job with a `202`-backed status message; the new job appeared as Generating and the history refreshed automatically to Completed without a manual reload. `GET /reports/{id}/download` through the Next.js proxy returned `200` with `Content-Type: text/csv;charset=UTF-8`, `Content-Disposition: attachment; filename="inventory-summary-..."`, `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, and the correct header row plus 5 summary rows for `inventory-summary` (quoted `"Juice, ""Fresh"" 1 L"` preserved), 6 movement rows for `stock-movements` (`=SUM(A1:A2)` guarded with a leading apostrophe, `"Opening ""count"", day 1"` escaped, actor `admin`), and 3 low-stock rows for `low-stock`. Radio selection survived the Server Action reset after fixing a form-reset bug. Pagination with 14 jobs showed 10 newest on page 1 and 4 older jobs on page 2 with "Showing 11–14 of 14"; `?page=9` showed the empty state and "Go to page 2". Unknown/invalid/pending/failed downloads redirected to `/reports?error=not-found|not-ready`; queued downloads also returned `307` to `?error=not-ready`, and a direct proxy error-body cancellation bug was fixed so redirects no longer hang. Unauthenticated `/reports` and `/reports/1/download` returned `307` to `/login`; an invalid session on the proxy cleared the cookie and redirected to `/login`. Direct backend checks returned `401` without a token, `400` problem+json for an invalid or missing report type, `404` for unknown job/download, and `409` problem+json for pending/failed downloads. Verified the bounded executor settings in `.env.example` (`APP_REPORT_WORKERS=2`, `APP_REPORT_QUEUE_CAPACITY=25`). Temporary data was deleted (categories, suppliers, products, movements, notifications, report jobs all back to 0; Flyway still `V2`) and `/reports` returned to the empty state. |
+| 2026-12-16 | 7 | `.\mvnw.cmd test` | `BUILD SUCCESS`; 31 tests passed (5 auth, 7 category, 10 product, 8 supplier, 1 context). Product tests cover CRUD, category/supplier relations, case-insensitive duplicate SKU create/update, protected version updates under stale-version 409, validation (blank, length, numeric bounds, required version), missing relations 404, search/filter/pagination, referenced-delete 409, unknown 404, and 401. Flyway `V2__products_sku_lower_unique.sql` applied. Fixed the unfiltered list query so PostgreSQL never receives an untyped null string parameter, and made the supplier email-length assertion deterministic. |
+| 2026-12-16 | 7 | `npm run lint` / `npm run typecheck` | Exit code 0 after adding the Products UI, Server Actions, native Select primitive, and currency formatting |
+| 2026-12-16 | 7 | `npm run build` | `next build` succeeded; `/products` is a dynamic server-rendered route and `/dashboard` Phase 7 edits compiled |
+| 2026-12-16 | 7 | Live `agent-browser` + `curl.exe` (production build) | With no categories, `/products` showed "No products yet" and a "Go to categories" card. With categories/suppliers, validation errors appeared inline, preserved typed values and select choices; creating two products worked and reset the form ("Product … was created."); duplicate SKU on create ("zz-bev-001" vs "ZZ-BEV-001") and on edit showed the backend 409 message with input kept; inline edit saved name, supplier, price, minimum stock, and description, closed the row, and refreshed the table; a stale edit after an API bump showed "This product was modified by another request. Refresh and try again."; delete cancel kept the row, delete confirm removed it, and deleting a product with a stock transaction showed "This product has stock movement history and cannot be deleted." Search by name and lowercase SKU, combined category+supplier filters (6 rows), "Showing 11–12 of 12" page 2 with the category filter and select value preserved, out-of-range page guidance with "Go to page 2", and Clear filters resetting the form all worked. Unauthenticated `/products` returned 307 `/login`. Dashboard showed "Phase 7 of 13", products marked Available, and stock as the next milestone. Temporary data was removed (products, categories, suppliers, stock transactions all back to 0) and `/products` returned to the empty state. |
+
+| 2026-12-16 | 12 | `.\mvnw.cmd test -Dtest=ApiExceptionHandlerTest,SecurityHardeningTest,ReportProcessorTest` + full `.\mvnw.cmd test` | `BUILD SUCCESS`; full suite 92 tests, 0 failures. New `SecurityHardeningTest` (5 tests) covers missing tokens on every protected GET/POST, public health only with `status` and no component details, `/actuator/info` 401 and unexposed actuator endpoints 404, expired/wrong-issuer/wrong-secret/tampered/malformed JWT rejection, no CORS headers, and `problem+json` for 404/405/415 framework errors. `ApiExceptionHandlerTest` grew to 5 tests (report queue full 429, not ready 409, unknown resource 404, method not allowed 405 with `Allow`, unsupported media type 415). `ReportProcessorTest` (6 tests) asserts failed jobs store the generic message instead of raw exception text. `ReportExecutorConfigTest` (2 tests) verifies non-positive worker/queue settings are rejected and the pool has fixed size, bounded queue, and abort policy. |
+| 2026-12-16 | 12 | `npm test -- --ci` (Jest via `next/jest`, jsdom) | 6 suites, 47 tests passed. `format.test.ts` (UTC timestamp, 2-decimal price, placeholders), `api.test.ts` (auth header, no-store, JSON body, 204, problem+json mapping, malformed/plain errors, network wrapper), `proxy.test.ts` (protected prefixes redirect without cookie, pass with cookie, `/login` not redirected, lookalikes unaffected, matcher families), `report-download-route.test.ts` (malformed ids, no token, CSV headers, fallback content type, 404/409/500/403 mapping without body leakage, 401 session clear, network failure, empty 200), `report-actions.test.ts` (validation, success revalidation, 429 pass-through, 400 mapping, 401 redirect, unavailable/unknown errors), `report-request-form.test.tsx` (radio selection survives Server Action reset, error display keeps selection, pending button disabled). |
+| 2026-12-16 | 12 | `npm run lint` / `npm run typecheck` / `npm run build` | Exit code 0 for all three; 6 test suites, 47 tests; production build compiled with `/reports` and `/reports/[id]/download` dynamic routes. |
+| 2026-12-16 | 12 | Live HTTP hardening checks (restarted backend and frontend) | `GET /actuator/health` returned `{"groups":["liveness","readiness"],"status":"UP"}` with no components or paths; `GET /actuator/info` returned `401` unauthenticated and `{}` with a valid JWT; authenticated unknown path returned `404 application/problem+json`; `DELETE /api/auth/login` returned `405 application/problem+json` with `Allow: POST`; `GET /api/reports` with a token returned `200`; `GET /login` headers included `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, and no `X-Powered-By`. |
+| 2026-12-16 | 12 | `.github/workflows/ci.yml` parsed with `js-yaml` | Valid YAML; jobs `backend` (PostgreSQL 18 service mapped `5433:5432`, DB `imd_test`, Temurin JDK 25, Maven wrapper tests, Surefire artifact on failure) and `frontend` (Node 24, npm cache, `npm ci`, lint, typecheck, `npm test -- --ci`, production build). Security and performance findings recorded in `docs/SECURITY_AND_PERFORMANCE_REVIEW.md`. |
 
 ## Update log
 
+- 2026-12-16 — Phase 12 completed. Hardened both tiers: failed report jobs now
+  store only a generic client message while the exception is logged server-side;
+  `ApiExceptionHandler` maps framework 404/405/415 failures to `problem+json`
+  (the `spring.mvc.problemdetails` flag was rejected after it broke the
+  validation `errors` contract); `/actuator/info` is no longer public and
+  `/actuator/health` hides components/paths (`show-components: never`); Next.js
+  now drops `X-Powered-By` and sends `X-Content-Type-Options`, `X-Frame-Options`,
+  `Referrer-Policy`, and `Permissions-Policy`. Added backend tests
+  (`SecurityHardeningTest`, expanded `ApiExceptionHandlerTest`,
+  `ReportExecutorConfigTest`, updated `ReportProcessorTest`) for 92 backend tests
+  total, and Jest + Testing Library tests for the frontend (6 suites, 47 tests)
+  covering formatting, API error mapping, the proxy gate, the CSV download
+  proxy, the report Server Action, and the report request form. Added
+  `.github/workflows/ci.yml` with backend (PostgreSQL 18, Java 25) and frontend
+  (Node 24) quality-gate jobs, and documented the review in
+  `docs/SECURITY_AND_PERFORMANCE_REVIEW.md`. All backend tests, frontend lint,
+  typecheck, tests, and production build pass; live HTTP checks confirm the
+  hardened behavior. Next: Phase 13 (documentation and demo).
+- 2026-12-16 — Phase 11 completed. Added asynchronous CSV reports: a bounded
+  `ThreadPoolExecutor` (`app.reports.workers`, `app.reports.queue-capacity`,
+  `APP_REPORT_WORKERS`/`APP_REPORT_QUEUE_CAPACITY`) dispatching `CompletableFuture`
+  work, a Strategy-per-`ReportType` CSV generator family (inventory summary,
+  stock movements, low stock) with an RFC 4180 `CsvWriter` that quotes fields,
+  emits CRLF, and guards spreadsheet formula prefixes while preserving plain
+  signed numbers, microsecond-truncated job timestamps, per-step transactional
+  job processing with startup recovery for interrupted jobs, and a `429`
+  problem+json response when the queue is full. Added `POST /api/reports`,
+  `GET /api/reports`, `GET /api/reports/{id}`, and
+  `GET /api/reports/{id}/download` (attachment CSV with `no-store` and
+  `nosniff`, `409` until completed). Added the Reports UI: report-type request
+  form, server-rendered history with status badges, auto-refresh while jobs are
+  active, authenticated same-origin CSV download proxy route, pagination and
+  empty/error states. Verified 82 backend tests, lint, typecheck, production
+  build, live browser and HTTP flows for all three report types plus error and
+  auth redirects; temporary data was removed.
+- 2026-12-16 — Phase 10 completed. Added Strategy-based alert rules (`AlertRule`
+  with an ordered `AlertEvaluator`, `OutOfStockRule` taking precedence, and
+  `LowStockRule`), a per-product `REQUIRES_NEW` `AlertNotificationWriter` that
+  re-checks fresh stock, skips existing unread alerts, and re-alerts only after
+  a stock change, and `StockMonitorService` driven by `ScheduledStockMonitor`
+  (`app.monitor.*`, disabled in the test profile) with the partial unique index
+  as the final duplicate guard. Added `GET /api/notifications`,
+  `GET /api/notifications/unread-count`, `POST /api/notifications/{id}/read`,
+  and `POST /api/notifications/read-all` backed by `NotificationService` and
+  DTO mapping, truncating notification timestamps to the microsecond precision
+  PostgreSQL stores. Added the Notifications UI with severity and read badges,
+  All/Unread/Read filters, pagination, mark-as-read and mark-all-read Server
+  Actions, stock-history deep links, and an unread count badge in the
+  navigation shell. Verified 57 backend tests, lint, typecheck, production
+  build, live scheduled runs (creation, dedupe, re-alert after a stock change),
+  browser flows, and access redirects; temporary data was removed.
+- 2026-12-16 — Phase 9 completed. Added `GET /api/dashboard/summary` backed by
+  a single read model and read-only service: inventory counts, units on hand,
+  stock valuation, low-stock/out-of-stock counts, per-category stock totals
+  (aggregate JPQL grouped by category), a 14-day UTC movement trend of units in,
+  units out, and absolute adjusted units, low-stock products ordered lowest
+  first, and the newest eight enriched movements. Added the dashboard UI with
+  four KPI cards, Recharts bar charts for movement trend and category stock
+  (Recharts 3.11.3), low-stock table with Restock deep links, recent movements
+  table, and empty states. Verified 46 backend tests, lint, typecheck,
+  production build, live browser flows, and access redirect; temporary data was
+  removed.
+- 2026-12-16 — Phase 8 completed. Added the stock movement API
+  (`GET/POST /api/stock-movements`) with DTO validation, type-specific quantity
+  rules (positive stock in/out, signed non-zero adjustments, overflow guards,
+  insufficient-stock rejection), pessimistic `SELECT ... FOR UPDATE` locking on
+  the product row inside `@Transactional`, immutable ledger entries recording
+  previous/new quantities, product and type filters, and newest-first
+  pagination. Added `BusinessValidationException` and query-parameter type
+  mismatch handling to the RFC 9457 error contract. Added the Stock UI with a
+  ledger table, product/type filters preserved across paging, low-stock badges,
+  the movement form with validation and Server Action error mapping, and empty
+  states. Verified 42 backend tests including real multi-threaded concurrency
+  tests, lint, typecheck, production build, browser flows, and access redirect;
+  temporary test data was removed.
+- 2026-12-16 — Phase 7 completed. Added the Product CRUD API
+  (`/api/products`, filters `search`, `categoryId`, `supplierId`, pagination) with
+  DTO validation, category/supplier relation checks, case-insensitive SKU
+  uniqueness enforced in the service and by migration
+  `V2__products_sku_lower_unique.sql`, optimistic version checks returning 409,
+  and a fetch-joined search query. Added the Products UI with an inline create
+  card, inline edit rows carrying the hidden version, two-step delete
+  confirmation, search plus category/supplier filters preserved across paging,
+  low-stock display, and empty states. Verified backend tests, lint, typecheck,
+  production build, browser flows, and access redirect; temporary test data was
+  removed.
 - 2026-12-15 — Phase 0 started. Added root `.gitignore`, `.gitattributes`,
   `.editorconfig`, `.env.example`, PostgreSQL 18 `docker-compose.yml`, README
   quick-start instructions, and this tracker.
@@ -73,6 +197,26 @@ Phase 4: scaffold the Next.js App Router frontend, implement the login Server Ac
   (Nimbus HS256), BCrypt, `/api/auth/login` and `/api/auth/me`, role claims,
   method security, RFC 9457 error handling, and an administrator seeder driven
   by `APP_ADMIN_*`. Integration tests run against a separate `imd_test` database.
+- 2026-12-15 — Phase 6 completed. Added the Supplier CRUD API
+  (`GET/POST /api/suppliers`, `GET/PUT/DELETE /api/suppliers/{id}`) with DTO
+  validation, optional-field normalization, search, pagination, and
+  case-insensitive duplicate checks, plus the Suppliers UI with an inline create
+  card, inline edit rows, two-step delete confirmation, validation and 409/404
+  handling, and session checks. Verified backend tests, lint, typecheck,
+  production build, and the full browser flow including the referenced-supplier
+  conflict, then removed temporary test data.
+- 2026-12-15 — Phase 5 completed. Built the Categories UI on the existing Category
+  CRUD API: a server-rendered list with search and pagination, an inline create
+  card, inline edit rows, and two-step delete confirmation backed by Server
+  Actions with server-side validation, 409/404 handling, session checks, and
+  `revalidatePath("/categories")`. Fixed `apiRequest` to parse RFC 9457
+  `application/problem+json` error bodies so backend validation and conflict
+  messages reach the UI. Verified lint, typecheck, production build, and the full
+  browser flow, then removed temporary test data.
+- 2026-12-15 — Phase 4 completed. Verified the production build end-to-end in a
+  real browser: unauthenticated redirect, form login with the httpOnly session
+  cookie, dashboard rendering, streamed server-side redirect fallbacks without a
+  cookie loop, invalid-credential error, and sign-out cookie removal.
 - 2026-12-15 — Phase 4 in progress. Scaffolded the Next.js 16.5 App Router app
   with React 19.3, Tailwind 4.3, shadcn/ui (Base UI), server-only API/session
   libraries, a `src/proxy.ts` optimistic gate, login/logout Server Actions with

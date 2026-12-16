@@ -3,6 +3,8 @@ spring:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/imd_test
 
 app:
+  monitor:
+    enabled: false
   admin:
     username: test-admin
     password: test-admin-password

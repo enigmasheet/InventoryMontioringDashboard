@@ -35,3 +35,16 @@ export async function requireUser(): Promise<AuthUser> {
   }
   return user;
 }
+
+/**
+ * Verifies the current user with Spring Boot and returns the raw JWT for
+ * server-to-server API calls. Used by Server Actions and data-loading pages.
+ */
+export async function requireSessionToken(): Promise<string> {
+  const user = await getCurrentUser();
+  const token = await getSessionToken();
+  if (!user || !token) {
+    redirect("/login");
+  }
+  return token;
+}

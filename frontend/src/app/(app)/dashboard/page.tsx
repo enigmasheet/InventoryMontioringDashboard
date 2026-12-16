@@ -1,220 +1,167 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  ArrowRight,
-  ChartColumn,
-  CircleCheck,
-  Database,
-  Package,
-  Server,
-  ShieldCheck,
-  Tags,
-  Truck,
-} from "lucide-react";
+import { redirect } from "next/navigation";
+import { ArrowRight, ChartColumn } from "lucide-react";
 
+import { CategoryStockChart, MovementTrendChart } from "@/components/dashboard/charts";
+import { KpiCards } from "@/components/dashboard/kpi-cards";
+import { LowStockTable } from "@/components/dashboard/low-stock-table";
+import { RecentMovementsCard } from "@/components/dashboard/recent-movements-card";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
-import { requireUser } from "@/lib/auth";
-import { cn } from "@/lib/utils";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { ApiError } from "@/lib/api";
+import type { DashboardSummary } from "@/lib/api-types";
+import { requireSessionToken, requireUser } from "@/lib/auth";
+import { getDashboardSummary } from "@/lib/dashboard";
 
 export const metadata: Metadata = {
   title: "Dashboard",
 };
 
-const FOUNDATION = [
-  {
-    icon: ShieldCheck,
-    title: "Authentication",
-    value: "JWT verified",
-    detail: "BCrypt hashing, role claims, and stateless Spring Security.",
-  },
-  {
-    icon: Database,
-    title: "Database",
-    value: "PostgreSQL 18",
-    detail: "Flyway migration with Hibernate schema validation.",
-  },
-  {
-    icon: Server,
-    title: "API",
-    value: "Spring Boot 4.2",
-    detail: "Layered controllers, services, and repositories.",
-  },
-];
-
-const MILESTONES = [
-  { label: "Repository, PostgreSQL, and Spring Boot skeleton", done: true },
-  { label: "Schema, JPA entities, and repositories", done: true },
-  { label: "JWT authentication and role-based security", done: true },
-  { label: "Dashboard shell and httpOnly session", done: true },
-  { label: "Category management API and UI", done: false },
-];
-
-const NEXT_STEPS = [
-  { href: "/categories", label: "Categories", phase: 5, icon: Tags },
-  { href: "/suppliers", label: "Suppliers", phase: 6, icon: Truck },
-  { href: "/products", label: "Products", phase: 7, icon: Package },
-  { href: "/stock", label: "Stock movements", phase: 8, icon: ChartColumn },
-];
-
 export default async function DashboardPage() {
-  const user = await requireUser();
+  const [user, token] = await Promise.all([requireUser(), requireSessionToken()]);
   const firstName = user.fullName.split(/\s+/)[0] || user.username;
+
+  let summary: DashboardSummary;
+  try {
+    summary = await getDashboardSummary(token);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      redirect("/login");
+    }
+    throw error;
+  }
+
+  const hasTrendActivity = summary.movementTrend.some(
+    (point) => point.unitsIn + point.unitsOut + point.adjustmentUnits > 0,
+  );
+  const trendTotal = summary.movementTrend.reduce(
+    (totals, point) => ({
+      unitsIn: totals.unitsIn + point.unitsIn,
+      unitsOut: totals.unitsOut + point.unitsOut,
+      adjustmentUnits: totals.adjustmentUnits + point.adjustmentUnits,
+    }),
+    { unitsIn: 0, unitsOut: 0, adjustmentUnits: 0 },
+  );
+  const hasCategoryStock = summary.stockByCategory.length > 0;
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title={`Welcome back, ${firstName}`}
-        description="The authenticated dashboard shell is connected to the Spring Boot API. Feature modules arrive phase by phase."
-        actions={<Badge variant="outline">Phase 4 of 13</Badge>}
+        title="Inventory dashboard"
+        description={`Welcome back, ${firstName}. Live stock levels, valuation, low-stock alerts, and movement activity from the Spring Boot API.`}
+        actions={<Badge variant="outline">Live overview</Badge>}
       />
 
-      <Card className="border-0 bg-slate-950 text-white ring-0">
-        <CardContent className="grid gap-6 p-6 md:grid-cols-[1.6fr_1fr] md:p-8">
-          <div className="flex flex-col justify-between gap-6">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-400">
-                Server-first foundation
-              </p>
-              <h2 className="mt-3 max-w-xl text-2xl font-semibold leading-tight tracking-tight">
-                Your session is secured on the server. The browser never sees the JWT.
-              </h2>
-              <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/70">
-                Server Components read inventory data through the API, Server Actions mutate
-                it, and the access token stays in an httpOnly cookie. Spring Boot remains the
-                authority for authentication and authorization.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Link
-                href="/categories"
-                className={cn(
-                  buttonVariants({ size: "lg" }),
-                  "h-9 bg-white text-slate-950 hover:bg-white/90",
-                )}
-              >
-                Preview next phase
-                <ArrowRight aria-hidden="true" />
-              </Link>
-              <Link
-                href="/products"
-                className={cn(
-                  buttonVariants({ variant: "outline", size: "lg" }),
-                  "h-9 border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white",
-                )}
-              >
-                Browse planned modules
-              </Link>
-            </div>
-          </div>
+      <KpiCards summary={summary} />
 
-          <div className="rounded-xl border border-white/10 bg-white/4 p-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-white/50">
-              Active session
-            </p>
-            <dl className="mt-3 space-y-2.5 text-sm">
-              <div className="flex items-center justify-between gap-4">
-                <dt className="text-white/60">User</dt>
-                <dd className="font-medium">{user.username}</dd>
+      <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
+        <Card className="min-w-0">
+          <CardHeader>
+            <CardTitle>Stock movement trend</CardTitle>
+            <CardDescription>
+              Units moved per UTC day over the last 14 days. Adjustments count the absolute units
+              changed.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {hasTrendActivity ? (
+              <>
+                <MovementTrendChart data={summary.movementTrend} />
+                <p className="mt-3 text-xs text-muted-foreground">
+                  Last 14 days: {trendTotal.unitsIn} units in, {trendTotal.unitsOut} units out,{" "}
+                  {trendTotal.adjustmentUnits} units adjusted.
+                </p>
+              </>
+            ) : (
+              <div className="flex h-72 flex-col items-center justify-center gap-3 rounded-lg border border-dashed text-center">
+                <span className="grid size-11 place-items-center rounded-full bg-muted text-muted-foreground">
+                  <ChartColumn className="size-5" aria-hidden="true" />
+                </span>
+                <div className="space-y-1 px-4">
+                  <p className="font-medium">No movements in the last 14 days</p>
+                  <p className="mx-auto max-w-sm text-sm text-muted-foreground">
+                    Record stock in, stock out, or an adjustment to see daily activity here.
+                  </p>
+                </div>
+                <Link href="/stock" className={buttonVariants({ variant: "outline", size: "sm" })}>
+                  Record a movement
+                </Link>
               </div>
-              <div className="flex items-center justify-between gap-4">
-                <dt className="text-white/60">Role</dt>
-                <dd className="font-medium">{user.role}</dd>
-              </div>
-              <div className="flex items-center justify-between gap-4">
-                <dt className="text-white/60">Session</dt>
-                <dd className="font-medium">httpOnly cookie</dd>
-              </div>
-              <div className="flex items-center justify-between gap-4">
-                <dt className="text-white/60">API</dt>
-                <dd className="font-medium">Connected</dd>
-              </div>
-            </dl>
-          </div>
-        </CardContent>
-      </Card>
+            )}
+          </CardContent>
+          <CardFooter>
+            <Link
+              href="/stock"
+              className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 underline-offset-4 hover:underline dark:text-emerald-400"
+            >
+              Open the movement ledger
+              <ArrowRight className="size-3.5" aria-hidden="true" />
+            </Link>
+          </CardFooter>
+        </Card>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        {FOUNDATION.map((item) => {
-          const Icon = item.icon;
-          return (
-            <Card key={item.title}>
-              <CardHeader>
-                <CardDescription className="flex items-center gap-2">
-                  <Icon className="size-4 text-emerald-600" aria-hidden="true" />
-                  {item.title}
-                </CardDescription>
-                <CardTitle className="text-lg">{item.value}</CardTitle>
-              </CardHeader>
-              <CardContent className="text-sm text-muted-foreground">{item.detail}</CardContent>
-            </Card>
-          );
-        })}
+        <Card className="min-w-0">
+          <CardHeader>
+            <CardTitle>Stock by category</CardTitle>
+            <CardDescription>
+              Units currently on hand in each category that has products.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {hasCategoryStock ? (
+              <>
+                <CategoryStockChart data={summary.stockByCategory} />
+                <p className="mt-3 text-xs text-muted-foreground">
+                  {summary.stockByCategory.length}{" "}
+                  {summary.stockByCategory.length === 1 ? "category" : "categories"} holding{" "}
+                  {summary.stockByCategory
+                    .reduce((total, row) => total + row.unitsOnHand, 0)
+                    .toLocaleString("en-US")}{" "}
+                  units.
+                </p>
+              </>
+            ) : (
+              <div className="flex h-72 flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-4 text-center">
+                <span className="grid size-11 place-items-center rounded-full bg-muted text-muted-foreground">
+                  <ChartColumn className="size-5" aria-hidden="true" />
+                </span>
+                <div className="space-y-1">
+                  <p className="font-medium">No category stock yet</p>
+                  <p className="mx-auto max-w-sm text-sm text-muted-foreground">
+                    Products appear here once they are assigned to a category.
+                  </p>
+                </div>
+                <Link href="/products" className={buttonVariants({ variant: "outline", size: "sm" })}>
+                  View products
+                </Link>
+              </div>
+            )}
+          </CardContent>
+          <CardFooter>
+            <Link
+              href="/categories"
+              className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 underline-offset-4 hover:underline dark:text-emerald-400"
+            >
+              Manage categories
+              <ArrowRight className="size-3.5" aria-hidden="true" />
+            </Link>
+          </CardFooter>
+        </Card>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Build progress</CardTitle>
-            <CardDescription>Completed milestones from the phase tracker.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ul className="space-y-3">
-              {MILESTONES.map((milestone) => (
-                <li key={milestone.label} className="flex items-start gap-2.5 text-sm">
-                  <CircleCheck
-                    className={cn(
-                      "mt-0.5 size-4 shrink-0",
-                      milestone.done ? "text-emerald-600" : "text-muted-foreground/40",
-                    )}
-                    aria-hidden="true"
-                  />
-                  <span className={milestone.done ? undefined : "text-muted-foreground"}>
-                    {milestone.label}
-                  </span>
-                  {!milestone.done && (
-                    <Badge variant="secondary" className="ml-auto">
-                      Next
-                    </Badge>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Continue building</CardTitle>
-            <CardDescription>Routes scaffolded in the dashboard shell.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ul className="divide-y">
-              {NEXT_STEPS.map((step) => {
-                const Icon = step.icon;
-                return (
-                  <li key={step.href}>
-                    <Link
-                      href={step.href}
-                      className="flex items-center gap-3 py-3 text-sm transition-colors hover:text-emerald-700 dark:hover:text-emerald-400"
-                    >
-                      <span className="grid size-8 place-items-center rounded-lg bg-muted">
-                        <Icon className="size-4" aria-hidden="true" />
-                      </span>
-                      <span className="font-medium">{step.label}</span>
-                      <Badge variant="outline" className="ml-auto">
-                        Phase {step.phase}
-                      </Badge>
-                      <ArrowRight className="size-4 text-muted-foreground" aria-hidden="true" />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </CardContent>
-        </Card>
+      <div className="grid gap-4 xl:grid-cols-2">
+        <LowStockTable summary={summary} />
+        <RecentMovementsCard summary={summary} />
       </div>
     </div>
   );

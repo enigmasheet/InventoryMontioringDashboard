@@ -1,0 +1,1440 @@
+{
+  "info": {
+    "_postman_id": "4b8f6f2e-6a1c-4e0d-9a51-3f6d2c9b7a10",
+    "name": "MCS313 Inventory Monitoring Dashboard API",
+    "description": "Postman collection for the Inventory Monitoring Dashboard REST API (Spring Boot 4.2, Java 25, PostgreSQL 18).\n\n## How to use\n1. Start the backend on http://localhost:8080 (see README quick start).\n2. Open the collection variables and set the `password` variable to your local `APP_ADMIN_PASSWORD` (default username is `admin`).\n3. Run **Auth > Login** first. Its test script stores the JWT in the `token` collection variable, which the collection-level Bearer auth uses for every protected request.\n4. Run the folders in order (Auth, Categories, Suppliers, Products, Stock, Dashboard, Notifications, Reports, Actuator) or use the Collection Runner with a delay between requests.\n\nCreate requests capture ids into collection variables (`categoryId`, `categoryId2`, `supplierId`, `productId`, `productId2`, `movementId`, `reportId`, and others) so later requests work without manual copying.\n\n## Notes\n- Reports are generated asynchronously on worker threads. `POST /api/reports` returns `202`, `GET /api/reports/{id}` reports `PENDING`, `PROCESSING`, `COMPLETED`, or `FAILED`, and `download` returns `200` once completed or `409` while it is still pending/processing or if it failed. Re-send the download request after a moment.\n- Low-stock notifications are created by the scheduled stock monitor (every 60 seconds by default). The Notifications folder works once a product is below its minimum stock level and a monitor pass has run.\n- Validation errors use RFC 9457 `application/problem+json` with an `errors` field map; validation failures return `400`, missing/invalid tokens `401`, duplicates/references/stale versions `409`, and a full report queue `429`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "username", "value": "admin" },
+    { "key": "password", "value": "" },
+    { "key": "token", "value": "" },
+    { "key": "categoryId", "value": "" },
+    { "key": "categoryId2", "value": "" },
+    { "key": "disposableCategoryId", "value": "" },
+    { "key": "supplierId", "value": "" },
+    { "key": "disposableSupplierId", "value": "" },
+    { "key": "productId", "value": "" },
+    { "key": "productId2", "value": "" },
+    { "key": "disposableProductId", "value": "" },
+    { "key": "productVersion", "value": "0" },
+    { "key": "staleProductVersion", "value": "0" },
+    { "key": "movementId", "value": "" },
+    { "key": "notificationId", "value": "" },
+    { "key": "reportId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK with a bearer token', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.tokenType).to.eql('Bearer');",
+                  "  pm.expect(body.accessToken).to.be.a('string').and.not.empty;",
+                  "  pm.expect(body.expiresInSeconds).to.be.above(0);",
+                  "  pm.collectionVariables.set('token', body.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "Signs in with the seeded administrator and stores the JWT in the `token` collection variable."
+          }
+        },
+        {
+          "name": "Current user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK returns the signed-in user', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const user = pm.response.json();",
+                  "  pm.expect(user.username).to.eql(pm.collectionVariables.get('username'));",
+                  "  pm.expect(user.role).to.eql('ADMIN');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/me",
+            "description": "Returns the user identified by the JWT."
+          }
+        },
+        {
+          "name": "Login with wrong password (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized problem+json', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "  pm.expect(pm.response.json().title).to.eql('Unauthorized');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"definitely-not-the-password\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login with blank fields (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Validation failed with field errors', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.title).to.eql('Validation failed');",
+                  "  pm.expect(body.errors).to.be.an('object');",
+                  "  pm.expect(body.errors).to.have.property('username');",
+                  "  pm.expect(body.errors).to.have.property('password');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"\",\n  \"password\": \"\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Categories",
+      "item": [
+        {
+          "name": "Create category — Beverages",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const body = pm.response.json();",
+                  "  pm.collectionVariables.set('categoryId', body.id);",
+                  "  pm.expect(body.name).to.eql('Beverages');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Beverages\",\n  \"description\": \"Drinks and juices\"\n}"
+            },
+            "url": "{{baseUrl}}/api/categories",
+            "description": "Creates the first category and stores its id in `categoryId`."
+          }
+        },
+        {
+          "name": "Create category — Snacks",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.collectionVariables.set('categoryId2', pm.response.json().id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Snacks\",\n  \"description\": \"Packaged snacks\"\n}"
+            },
+            "url": "{{baseUrl}}/api/categories"
+          }
+        },
+        {
+          "name": "Duplicate category name (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 Conflict for a case-insensitive duplicate', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.title).to.eql('Conflict');",
+                  "  pm.expect(body.detail.toLowerCase()).to.include('beverages');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"BEVERAGES\"\n}"
+            },
+            "url": "{{baseUrl}}/api/categories"
+          }
+        },
+        {
+          "name": "Create disposable category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.collectionVariables.set('disposableCategoryId', pm.response.json().id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Temporary {{$timestamp}}\",\n  \"description\": \"Created only to demonstrate delete\"\n}"
+            },
+            "url": "{{baseUrl}}/api/categories"
+          }
+        },
+        {
+          "name": "List categories",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK page of categories', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const page = pm.response.json();",
+                  "  pm.expect(page.content).to.be.an('array');",
+                  "  pm.expect(page).to.have.property('totalElements');",
+                  "  pm.expect(page).to.have.property('totalPages');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/categories?search=&page=0&size=20&sort=name,asc"
+          }
+        },
+        {
+          "name": "Get category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK category', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('categoryId')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/categories/{{categoryId}}"
+          }
+        },
+        {
+          "name": "Update category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK updated category', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().description).to.eql('Cold and hot drinks');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Beverages\",\n  \"description\": \"Cold and hot drinks\"\n}"
+            },
+            "url": "{{baseUrl}}/api/categories/{{categoryId}}"
+          }
+        },
+        {
+          "name": "Delete category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', function () {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/categories/{{disposableCategoryId}}"
+          }
+        },
+        {
+          "name": "Get missing category (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 Not found problem+json', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "  pm.expect(pm.response.json().title).to.eql('Not found');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/categories/999999999"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Suppliers",
+      "item": [
+        {
+          "name": "Create supplier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const body = pm.response.json();",
+                  "  pm.collectionVariables.set('supplierId', body.id);",
+                  "  pm.expect(body.name).to.eql('Himalayan Distributors');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Himalayan Distributors\",\n  \"contactName\": \"Asha Gurung\",\n  \"email\": \"orders@himalayan.example\",\n  \"phone\": \"+977-1-5550100\",\n  \"address\": \"Kathmandu\"\n}"
+            },
+            "url": "{{baseUrl}}/api/suppliers"
+          }
+        },
+        {
+          "name": "Create supplier — invalid email (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Validation failed on email', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().errors).to.have.property('email');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Invalid Email Supplier\",\n  \"email\": \"not-an-email\"\n}"
+            },
+            "url": "{{baseUrl}}/api/suppliers"
+          }
+        },
+        {
+          "name": "Create disposable supplier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.collectionVariables.set('disposableSupplierId', pm.response.json().id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Temporary Supplier {{$timestamp}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/suppliers"
+          }
+        },
+        {
+          "name": "List suppliers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK page of suppliers', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().content).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/suppliers?search=himalayan&page=0&size=20&sort=name,asc"
+          }
+        },
+        {
+          "name": "Get supplier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK supplier', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().email).to.eql('orders@himalayan.example');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/suppliers/{{supplierId}}"
+          }
+        },
+        {
+          "name": "Update supplier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK updated supplier', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().phone).to.eql('+977-1-5550199');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Himalayan Distributors\",\n  \"contactName\": \"Asha Gurung\",\n  \"email\": \"orders@himalayan.example\",\n  \"phone\": \"+977-1-5550199\",\n  \"address\": \"Kathmandu\"\n}"
+            },
+            "url": "{{baseUrl}}/api/suppliers/{{supplierId}}"
+          }
+        },
+        {
+          "name": "Delete supplier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', function () {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/suppliers/{{disposableSupplierId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Products",
+      "item": [
+        {
+          "name": "Create product — Cola 500 ml",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const body = pm.response.json();",
+                  "  pm.collectionVariables.set('productId', body.id);",
+                  "  pm.collectionVariables.set('productVersion', body.version);",
+                  "  pm.expect(body.categoryName).to.eql('Beverages');",
+                  "  pm.expect(body.supplierName).to.eql('Himalayan Distributors');",
+                  "  pm.expect(body.quantityOnHand).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"BEV-COLA-500\",\n  \"name\": \"Cola 500 ml\",\n  \"description\": \"Sparkling cola\",\n  \"categoryId\": {{categoryId}},\n  \"supplierId\": {{supplierId}},\n  \"unitPrice\": 4.50,\n  \"minimumStockLevel\": 5\n}"
+            },
+            "url": "{{baseUrl}}/api/products"
+          }
+        },
+        {
+          "name": "Create product — Chips 100 g (low-stock demo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const body = pm.response.json();",
+                  "  pm.collectionVariables.set('productId2', body.id);",
+                  "  pm.expect(body.categoryName).to.eql('Snacks');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"SNK-CHIPS-100\",\n  \"name\": \"Chips 100 g\",\n  \"description\": \"Salted potato chips\",\n  \"categoryId\": {{categoryId2}},\n  \"unitPrice\": 2.50,\n  \"minimumStockLevel\": 10\n}"
+            },
+            "url": "{{baseUrl}}/api/products",
+            "description": "Creates a product with a high minimum stock level so a later stock-in can trigger a low-stock notification."
+          }
+        },
+        {
+          "name": "Create disposable product",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.collectionVariables.set('disposableProductId', pm.response.json().id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"TMP-{{$timestamp}}\",\n  \"name\": \"Temporary Product\",\n  \"categoryId\": {{categoryId}},\n  \"unitPrice\": 1.00,\n  \"minimumStockLevel\": 1\n}"
+            },
+            "url": "{{baseUrl}}/api/products"
+          }
+        },
+        {
+          "name": "List products (search + filters)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK filtered product page', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const page = pm.response.json();",
+                  "  pm.expect(page.content).to.be.an('array');",
+                  "  page.content.forEach(function (product) {",
+                  "    pm.expect(product.name.toLowerCase()).to.include('cola');",
+                  "    pm.expect(product.categoryId).to.eql(Number(pm.collectionVariables.get('categoryId')));",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/products?search=cola&categoryId={{categoryId}}&page=0&size=20&sort=name,asc"
+          }
+        },
+        {
+          "name": "Get product",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK product', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.collectionVariables.set('productVersion', body.version);",
+                  "  pm.expect(body.sku).to.eql('BEV-COLA-500');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/products/{{productId}}",
+            "description": "Also refreshes `productVersion` from the current product so the update request can be re-run."
+          }
+        },
+        {
+          "name": "Update product",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK updated product with incremented version', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const sentVersion = pm.collectionVariables.get('productVersion');",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.unitPrice).to.eql(4.75);",
+                  "  pm.expect(body.version).to.be.above(Number(sentVersion));",
+                  "  pm.collectionVariables.set('staleProductVersion', sentVersion);",
+                  "  pm.collectionVariables.set('productVersion', body.version);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"BEV-COLA-500\",\n  \"name\": \"Cola 500 ml\",\n  \"description\": \"Sparkling cola\",\n  \"categoryId\": {{categoryId}},\n  \"supplierId\": {{supplierId}},\n  \"unitPrice\": 4.75,\n  \"minimumStockLevel\": 5,\n  \"version\": {{productVersion}}\n}"
+            },
+            "url": "{{baseUrl}}/api/products/{{productId}}",
+            "description": "Sends the captured `version` and stores the previous version in `staleProductVersion` for the stale-update check."
+          }
+        },
+        {
+          "name": "Update product with stale version (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 Conflict for a stale version', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.title).to.eql('Conflict');",
+                  "  pm.expect(body.detail.toLowerCase()).to.include('modified');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"BEV-COLA-500\",\n  \"name\": \"Cola 500 ml\",\n  \"description\": \"Sparkling cola\",\n  \"categoryId\": {{categoryId}},\n  \"supplierId\": {{supplierId}},\n  \"unitPrice\": 4.75,\n  \"minimumStockLevel\": 5,\n  \"version\": {{staleProductVersion}}\n}"
+            },
+            "url": "{{baseUrl}}/api/products/{{productId}}",
+            "description": "Resubmits the previous version to verify optimistic-locking conflict handling."
+          }
+        },
+        {
+          "name": "Delete disposable product",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', function () {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/products/{{disposableProductId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stock",
+      "item": [
+        {
+          "name": "Stock in — Cola 500 ml (+20)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created stock-in movement', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const body = pm.response.json();",
+                  "  pm.collectionVariables.set('movementId', body.id);",
+                  "  pm.expect(body.type).to.eql('STOCK_IN');",
+                  "  pm.expect(body.previousQuantity).to.eql(0);",
+                  "  pm.expect(body.newQuantity).to.eql(20);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{productId}},\n  \"type\": \"STOCK_IN\",\n  \"quantity\": 20,\n  \"note\": \"Initial delivery\"\n}"
+            },
+            "url": "{{baseUrl}}/api/stock-movements"
+          }
+        },
+        {
+          "name": "Stock out — Cola 500 ml (-5)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created stock-out movement', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.type).to.eql('STOCK_OUT');",
+                  "  pm.expect(body.newQuantity).to.equal(body.previousQuantity - 5);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{productId}},\n  \"type\": \"STOCK_OUT\",\n  \"quantity\": 5,\n  \"note\": \"Counter sale\"\n}"
+            },
+            "url": "{{baseUrl}}/api/stock-movements"
+          }
+        },
+        {
+          "name": "Adjustment — Cola 500 ml (-2 damaged)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created adjustment movement', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.type).to.eql('ADJUSTMENT');",
+                  "  pm.expect(body.quantity).to.eql(-2);",
+                  "  pm.expect(body.newQuantity).to.equal(body.previousQuantity - 2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{productId}},\n  \"type\": \"ADJUSTMENT\",\n  \"quantity\": -2,\n  \"note\": \"Damaged units\"\n}"
+            },
+            "url": "{{baseUrl}}/api/stock-movements"
+          }
+        },
+        {
+          "name": "Stock out exceeding stock (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Validation failed with errors.quantity', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.title).to.eql('Validation failed');",
+                  "  pm.expect(body.errors.quantity).to.include('Insufficient stock');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{productId}},\n  \"type\": \"STOCK_OUT\",\n  \"quantity\": 9999\n}"
+            },
+            "url": "{{baseUrl}}/api/stock-movements",
+            "description": "Rejected without changing stock or writing a ledger row."
+          }
+        },
+        {
+          "name": "Stock in — Chips 100 g (+6, below minimum 10)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created low-stock product', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.expect(pm.response.json().newQuantity).to.eql(6);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{productId2}},\n  \"type\": \"STOCK_IN\",\n  \"quantity\": 6,\n  \"note\": \"Opening stock\"\n}"
+            },
+            "url": "{{baseUrl}}/api/stock-movements",
+            "description": "Chips 100 g has a minimum of 10, so the next scheduled monitor pass raises a low-stock alert."
+          }
+        },
+        {
+          "name": "Refresh product version",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK product with current version', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.collectionVariables.set('productVersion', pm.response.json().version);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/products/{{productId}}",
+            "description": "Stock movements bump the product's optimistic-lock version; refresh it before updating the product again."
+          }
+        },
+        {
+          "name": "List stock movements (product filter)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK newest-first movements for the product', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const page = pm.response.json();",
+                  "  pm.expect(page.content.length).to.be.above(0);",
+                  "  page.content.forEach(function (movement) {",
+                  "    pm.expect(movement.productId).to.eql(Number(pm.collectionVariables.get('productId')));",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/stock-movements?productId={{productId}}&page=0&size=20&sort=createdAt,desc"
+          }
+        },
+        {
+          "name": "List stock movements (type filter)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK stock-out movements', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.response.json().content.forEach(function (movement) {",
+                  "    pm.expect(movement.type).to.eql('STOCK_OUT');",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/stock-movements?type=STOCK_OUT&page=0&size=20&sort=createdAt,desc"
+          }
+        },
+        {
+          "name": "Malformed movement type (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Malformed request problem+json', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().title).to.eql('Malformed request');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/stock-movements?type=NOT_A_TYPE"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard",
+      "item": [
+        {
+          "name": "Get dashboard summary",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK dashboard summary', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.totalProducts).to.be.at.least(2);",
+                  "  pm.expect(body.stockByCategory).to.be.an('array');",
+                  "  pm.expect(body.movementTrend).to.be.an('array').with.lengthOf(14);",
+                  "  pm.expect(body.lowStockProducts).to.be.an('array');",
+                  "  pm.expect(body.recentMovements).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/dashboard/summary",
+            "description": "Requires at least the two demo products created in the Products folder."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "item": [
+        {
+          "name": "List notifications",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK page of notifications', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const page = pm.response.json();",
+                  "  pm.expect(page.content).to.be.an('array');",
+                  "  if (page.content.length > 0) {",
+                  "    pm.collectionVariables.set('notificationId', page.content[0].id);",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/notifications?page=0&size=20&sort=createdAt,desc",
+            "description": "Alerts appear after a product is below its minimum stock level and the scheduled monitor has run (60 seconds by default after Stock in for Chips 100 g)."
+          }
+        },
+        {
+          "name": "List unread notifications",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK unread notifications', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.response.json().content.forEach(function (item) {",
+                  "    pm.expect(item.status).to.eql('UNREAD');",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/notifications?status=UNREAD&page=0&size=20"
+          }
+        },
+        {
+          "name": "Unread count",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK with a numeric count', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().count).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/notifications/unread-count"
+          }
+        },
+        {
+          "name": "Mark notification as read",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ready to mark (requires notificationId from List notifications)', function () {",
+                  "  pm.expect(pm.collectionVariables.get('notificationId'), 'Run List notifications after a monitor pass first').to.not.eql('');",
+                  "});",
+                  "if (pm.collectionVariables.get('notificationId')) {",
+                  "  pm.test('200 OK notification marked READ', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().status).to.eql('READ');",
+                  "    pm.expect(pm.response.json().readAt).to.be.a('string');",
+                  "  });",
+                  "} else {",
+                  "  pm.test('skipped: no notification id available', function () { pm.expect(true).to.be.true; });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/notifications/{{notificationId}}/read"
+          }
+        },
+        {
+          "name": "Mark all notifications as read",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK with updated count', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().updated).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/notifications/read-all"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "item": [
+        {
+          "name": "Request inventory summary report",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('202 Accepted with a queued job', function () {",
+                  "  pm.response.to.have.status(202);",
+                  "  const body = pm.response.json();",
+                  "  pm.collectionVariables.set('reportId', body.id);",
+                  "  pm.expect(body.type).to.eql('INVENTORY_SUMMARY');",
+                  "  pm.expect(['PENDING', 'PROCESSING', 'COMPLETED']).to.include(body.status);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"INVENTORY_SUMMARY\"\n}"
+            },
+            "url": "{{baseUrl}}/api/reports"
+          }
+        },
+        {
+          "name": "Request stock movements report",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('202 Accepted', function () {",
+                  "  pm.response.to.have.status(202);",
+                  "  pm.expect(pm.response.json().type).to.eql('STOCK_MOVEMENTS');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"STOCK_MOVEMENTS\"\n}"
+            },
+            "url": "{{baseUrl}}/api/reports"
+          }
+        },
+        {
+          "name": "Request low stock report",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('202 Accepted', function () {",
+                  "  pm.response.to.have.status(202);",
+                  "  pm.expect(pm.response.json().type).to.eql('LOW_STOCK');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"LOW_STOCK\"\n}"
+            },
+            "url": "{{baseUrl}}/api/reports"
+          }
+        },
+        {
+          "name": "Request report — invalid type (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request problem+json', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"BOGUS\"\n}"
+            },
+            "url": "{{baseUrl}}/api/reports"
+          }
+        },
+        {
+          "name": "List report jobs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK newest-first report jobs', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const page = pm.response.json();",
+                  "  pm.expect(page.content).to.be.an('array');",
+                  "  pm.expect(page.size).to.eql(10);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reports?page=0&size=10"
+          }
+        },
+        {
+          "name": "Get report job",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK report job', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('reportId')));",
+                  "  pm.expect(['PENDING', 'PROCESSING', 'COMPLETED', 'FAILED']).to.include(body.status);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reports/{{reportId}}"
+          }
+        },
+        {
+          "name": "Download report CSV",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 CSV once completed, otherwise 409 not ready', function () {",
+                  "  pm.expect([200, 409]).to.include(pm.response.code);",
+                  "  if (pm.response.code === 200) {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('text/csv');",
+                  "    pm.expect(pm.response.headers.get('Content-Disposition')).to.include('attachment');",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "    pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff');",
+                  "    pm.expect(pm.response.text().length).to.be.above(0);",
+                  "  } else {",
+                  "    pm.expect(pm.response.json().title).to.eql('Report not ready');",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reports/{{reportId}}/download",
+            "description": "Asynchronous workers normally finish small reports within a second; if the job is still generating the API returns 409 problem+json. Send the request again shortly."
+          }
+        },
+        {
+          "name": "Get unknown report job (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 Not found problem+json', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "  pm.expect(pm.response.json().title).to.eql('Not found');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reports/999999999"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Actuator",
+      "item": [
+        {
+          "name": "Health probe (public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 UP without component details', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.status).to.eql('UP');",
+                  "  pm.expect(body).to.not.have.property('components');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/actuator/health"
+          }
+        }
+      ]
+    }
+  ]
+}

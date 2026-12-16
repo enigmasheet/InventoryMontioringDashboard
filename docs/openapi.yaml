@@ -1,0 +1,1365 @@
+openapi: 3.0.3
+info:
+  title: Inventory Monitoring Dashboard API
+  version: 1.0.0
+  description: |
+    REST API for the MCS313 Inventory Monitoring Dashboard (Spring Boot 4.2,
+    Java 25, PostgreSQL 18). Every endpoint except `POST /api/auth/login` and
+    `GET /actuator/health` requires a Bearer JWT issued by the login endpoint.
+
+    The Next.js frontend acts as a server-side BFF: it stores the JWT in an
+    httpOnly cookie and calls this API server-to-server. Errors on `/api/**`
+    use RFC 9457 Problem Details (`application/problem+json`); validation
+    failures include an `errors` map of field name to message (the schema below
+    marks optional fields nullable because the API omits null values).
+
+    Pagination follows Spring Data conventions: `page` is zero-based, `size`
+    defaults to 20 (100 max, 10 for reports), and `sort` uses `field,direction`.
+servers:
+  - url: http://localhost:8080
+    description: Local development
+tags:
+  - name: Auth
+    description: Administrator login and current-user lookup
+  - name: Categories
+    description: Product categories
+  - name: Suppliers
+    description: Product suppliers
+  - name: Products
+    description: Product catalog with optimistic locking
+  - name: Stock
+    description: Stock movements and the ledger
+  - name: Dashboard
+    description: Inventory KPIs, charts, and low-stock data
+  - name: Notifications
+    description: Low-stock and out-of-stock alerts
+  - name: Reports
+    description: Asynchronous CSV report jobs and downloads
+  - name: Actuator
+    description: Health probe
+security:
+  - bearerAuth: []
+paths:
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Sign in and obtain a JWT
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              username: admin
+              password: change-me
+      responses:
+        '200':
+          description: Authenticated; the JWT is valid for the returned number of seconds.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/auth/me:
+    get:
+      tags: [Auth]
+      summary: Get the signed-in user
+      responses:
+        '200':
+          description: Current user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/categories:
+    get:
+      tags: [Categories]
+      summary: List categories
+      parameters:
+        - name: search
+          in: query
+          description: Case-insensitive name or description search.
+          schema:
+            type: string
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/size'
+        - $ref: '#/components/parameters/sort'
+      responses:
+        '200':
+          description: Page of categories, sorted by name ascending by default.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Categories]
+      summary: Create a category
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+      responses:
+        '201':
+          description: Category created; `Location` points to the new resource.
+          headers:
+            Location:
+              schema:
+                type: string
+              example: /api/categories/4
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/categories/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    get:
+      tags: [Categories]
+      summary: Get one category
+      responses:
+        '200':
+          description: Category.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Categories]
+      summary: Update a category
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+      responses:
+        '200':
+          description: Updated category.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [Categories]
+      summary: Delete a category
+      responses:
+        '204':
+          description: Category deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/suppliers:
+    get:
+      tags: [Suppliers]
+      summary: List suppliers
+      parameters:
+        - name: search
+          in: query
+          description: Case-insensitive name, contact, or email search.
+          schema:
+            type: string
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/size'
+        - $ref: '#/components/parameters/sort'
+      responses:
+        '200':
+          description: Page of suppliers, sorted by name ascending by default.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Suppliers]
+      summary: Create a supplier
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierRequest'
+      responses:
+        '201':
+          description: Supplier created; `Location` points to the new resource.
+          headers:
+            Location:
+              schema:
+                type: string
+              example: /api/suppliers/3
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/suppliers/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    get:
+      tags: [Suppliers]
+      summary: Get one supplier
+      responses:
+        '200':
+          description: Supplier.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Suppliers]
+      summary: Update a supplier
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierRequest'
+      responses:
+        '200':
+          description: Updated supplier.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [Suppliers]
+      summary: Delete a supplier
+      responses:
+        '204':
+          description: Supplier deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/products:
+    get:
+      tags: [Products]
+      summary: List and filter products
+      parameters:
+        - name: search
+          in: query
+          description: Case-insensitive SKU or name search.
+          schema:
+            type: string
+        - name: categoryId
+          in: query
+          schema:
+            type: integer
+            format: int64
+        - name: supplierId
+          in: query
+          schema:
+            type: integer
+            format: int64
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/size'
+        - $ref: '#/components/parameters/sort'
+      responses:
+        '200':
+          description: Page of products with category and supplier names.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Products]
+      summary: Create a product
+      description: New products start with zero stock on hand at version 0.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductCreateRequest'
+      responses:
+        '201':
+          description: Product created.
+          headers:
+            Location:
+              schema:
+                type: string
+              example: /api/products/15
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Category or supplier not found.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/products/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    get:
+      tags: [Products]
+      summary: Get one product
+      responses:
+        '200':
+          description: Product.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Products]
+      summary: Update a product
+      description: |
+        Requires the product's current `version`. If another request changed
+        the product first, the API returns `409` with the stale-version message.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductUpdateRequest'
+      responses:
+        '200':
+          description: Updated product with an incremented version.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [Products]
+      summary: Delete a product
+      description: Products with stock movement history cannot be deleted.
+      responses:
+        '204':
+          description: Product deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/stock-movements:
+    get:
+      tags: [Stock]
+      summary: List stock movements
+      parameters:
+        - name: productId
+          in: query
+          schema:
+            type: integer
+            format: int64
+        - name: type
+          in: query
+          schema:
+            $ref: '#/components/schemas/StockTransactionType'
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/size'
+        - $ref: '#/components/parameters/sort'
+      responses:
+        '200':
+          description: Page of movements, newest first by default.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockMovementPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Stock]
+      summary: Record a stock movement
+      description: |
+        Stock in adds positive units, stock out removes positive units, and
+        adjustments apply a signed non-zero delta. The product row is locked
+        during the transaction, and insufficient stock or a below-zero result
+        returns `400` with an `errors.quantity` message.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StockMovementRequest'
+            examples:
+              stockIn:
+                value:
+                  productId: 15
+                  type: STOCK_IN
+                  quantity: 10
+                  note: Initial delivery
+              stockOut:
+                value:
+                  productId: 15
+                  type: STOCK_OUT
+                  quantity: 4
+              adjustment:
+                value:
+                  productId: 15
+                  type: ADJUSTMENT
+                  quantity: -2
+                  note: Damaged units
+      responses:
+        '201':
+          description: Movement recorded; `Location` points to the ledger entry.
+          headers:
+            Location:
+              schema:
+                type: string
+              example: /api/stock-movements/31
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockMovement'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Product not found.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+  /api/dashboard/summary:
+    get:
+      tags: [Dashboard]
+      summary: Get the dashboard summary
+      description: |
+        Returns inventory totals, stock value, low-stock/out-of-stock counts,
+        category stock totals, a 14-day UTC movement trend, low-stock products
+        ordered lowest first, and the newest eight movements.
+      responses:
+        '200':
+          description: Dashboard read model.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/notifications:
+    get:
+      tags: [Notifications]
+      summary: List stock alerts
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/NotificationStatus'
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/size'
+        - $ref: '#/components/parameters/sort'
+      responses:
+        '200':
+          description: Page of alerts, newest first by default.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/notifications/unread-count:
+    get:
+      tags: [Notifications]
+      summary: Count unread alerts
+      responses:
+        '200':
+          description: Unread alert count for the shell badge.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnreadCount'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/notifications/{id}/read:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    post:
+      tags: [Notifications]
+      summary: Mark one alert as read
+      description: Idempotent; marking an already-read alert keeps its original `readAt`.
+      responses:
+        '200':
+          description: Updated alert.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/notifications/read-all:
+    post:
+      tags: [Notifications]
+      summary: Mark every unread alert as read
+      responses:
+        '200':
+          description: Number of alerts updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarkAllReadResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/reports:
+    post:
+      tags: [Reports]
+      summary: Queue a CSV report
+      description: |
+        Persists a `PENDING` job and returns `202 Accepted` immediately. Two
+        worker threads (configurable) generate the CSV in the background.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportRequest'
+            example:
+              type: INVENTORY_SUMMARY
+      responses:
+        '202':
+          description: Report job accepted and queued.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportJob'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          description: The bounded report queue is full; retry shortly.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                title: Too many reports queued
+                status: 429
+                detail: The report queue is full. Try again shortly.
+                instance: /api/reports
+                timestamp: '2026-12-16T10:37:11Z'
+    get:
+      tags: [Reports]
+      summary: List report jobs
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - name: size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+        - $ref: '#/components/parameters/sort'
+      responses:
+        '200':
+          description: Page of report jobs, newest first by default.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportJobPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/reports/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    get:
+      tags: [Reports]
+      summary: Get one report job
+      responses:
+        '200':
+          description: Report job status and metadata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportJob'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/reports/{id}/download:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    get:
+      tags: [Reports]
+      summary: Download a completed report CSV
+      responses:
+        '200':
+          description: UTF-8 CSV attachment.
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+              example: attachment; filename="inventory-summary-20261216-103519Z.csv"
+            Cache-Control:
+              schema:
+                type: string
+              example: no-store
+            X-Content-Type-Options:
+              schema:
+                type: string
+              example: nosniff
+          content:
+            text/csv:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The job is pending, processing, or failed and has no downloadable CSV yet.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+  /actuator/health:
+    get:
+      tags: [Actuator]
+      summary: Public health probe
+      security: []
+      responses:
+        '200':
+          description: Overall application status (component details are hidden).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    page:
+      name: page
+      in: query
+      description: Zero-based page index.
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    size:
+      name: size
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    sort:
+      name: sort
+      in: query
+      description: Sort expression, e.g. `name,asc` or `createdAt,desc`.
+      schema:
+        type: string
+  responses:
+    Unauthorized:
+      description: Missing, invalid, expired, or tampered token (or bad login credentials).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    NotFound:
+      description: The requested resource does not exist.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    Conflict:
+      description: Duplicate name/SKU, referenced record, or stale product version.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    ValidationError:
+      description: Request validation failed.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+          example:
+            title: Validation failed
+            status: 400
+            detail: One or more fields are invalid
+            instance: /api/products
+            timestamp: '2026-12-16T10:37:11Z'
+            errors:
+              sku: SKU is required
+              unitPrice: Unit price must be zero or greater
+  schemas:
+    ProblemDetail:
+      type: object
+      description: RFC 9457 problem details with a timestamp and optional field errors.
+      required: [title, status, detail]
+      properties:
+        type:
+          type: string
+          default: about:blank
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        errors:
+          type: object
+          additionalProperties:
+            type: string
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+          format: password
+    LoginResponse:
+      type: object
+      required: [accessToken, tokenType, expiresInSeconds, user]
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+          enum: [Bearer]
+        expiresInSeconds:
+          type: integer
+          format: int64
+        user:
+          $ref: '#/components/schemas/User'
+    User:
+      type: object
+      required: [id, username, fullName, role]
+      properties:
+        id:
+          type: integer
+          format: int64
+        username:
+          type: string
+        fullName:
+          type: string
+        role:
+          type: string
+          enum: [ADMIN, STAFF]
+    CategoryRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        description:
+          type: string
+          nullable: true
+          maxLength: 255
+    Category:
+      type: object
+      required: [id, name, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CategoryPage:
+      allOf:
+        - $ref: '#/components/schemas/Page'
+        - type: object
+          required: [content]
+          properties:
+            content:
+              type: array
+              items:
+                $ref: '#/components/schemas/Category'
+    SupplierRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        contactName:
+          type: string
+          nullable: true
+          maxLength: 100
+        email:
+          type: string
+          format: email
+          nullable: true
+          maxLength: 120
+        phone:
+          type: string
+          nullable: true
+          maxLength: 30
+        address:
+          type: string
+          nullable: true
+          maxLength: 255
+    Supplier:
+      type: object
+      required: [id, name, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        contactName:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        address:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    SupplierPage:
+      allOf:
+        - $ref: '#/components/schemas/Page'
+        - type: object
+          required: [content]
+          properties:
+            content:
+              type: array
+              items:
+                $ref: '#/components/schemas/Supplier'
+    ProductCreateRequest:
+      type: object
+      required: [sku, name, categoryId, unitPrice, minimumStockLevel]
+      properties:
+        sku:
+          type: string
+          minLength: 1
+          maxLength: 40
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          nullable: true
+          maxLength: 500
+        categoryId:
+          type: integer
+          format: int64
+          minimum: 1
+        supplierId:
+          type: integer
+          format: int64
+          minimum: 1
+          nullable: true
+        unitPrice:
+          type: number
+          minimum: 0
+          maximum: 9999999999.99
+          multipleOf: 0.01
+        minimumStockLevel:
+          type: integer
+          minimum: 0
+    ProductUpdateRequest:
+      allOf:
+        - $ref: '#/components/schemas/ProductCreateRequest'
+        - type: object
+          required: [version]
+          properties:
+            version:
+              type: integer
+              format: int64
+              minimum: 0
+    Product:
+      type: object
+      required:
+        - id
+        - sku
+        - name
+        - categoryId
+        - categoryName
+        - unitPrice
+        - quantityOnHand
+        - minimumStockLevel
+        - lowStock
+        - version
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: integer
+          format: int64
+        sku:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        categoryId:
+          type: integer
+          format: int64
+        categoryName:
+          type: string
+        supplierId:
+          type: integer
+          format: int64
+          nullable: true
+        supplierName:
+          type: string
+          nullable: true
+        unitPrice:
+          type: number
+        quantityOnHand:
+          type: integer
+        minimumStockLevel:
+          type: integer
+        lowStock:
+          type: boolean
+          description: True when quantity on hand is below the minimum level.
+        version:
+          type: integer
+          format: int64
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ProductPage:
+      allOf:
+        - $ref: '#/components/schemas/Page'
+        - type: object
+          required: [content]
+          properties:
+            content:
+              type: array
+              items:
+                $ref: '#/components/schemas/Product'
+    StockTransactionType:
+      type: string
+      enum: [STOCK_IN, STOCK_OUT, ADJUSTMENT]
+    StockMovementRequest:
+      type: object
+      required: [productId, type, quantity]
+      properties:
+        productId:
+          type: integer
+          format: int64
+          minimum: 1
+        type:
+          $ref: '#/components/schemas/StockTransactionType'
+        quantity:
+          type: integer
+          description: Positive for STOCK_IN/STOCK_OUT; signed non-zero for ADJUSTMENT.
+        note:
+          type: string
+          nullable: true
+          maxLength: 255
+    StockMovement:
+      type: object
+      required:
+        - id
+        - productId
+        - productSku
+        - productName
+        - type
+        - quantity
+        - previousQuantity
+        - newQuantity
+        - createdAt
+      properties:
+        id:
+          type: integer
+          format: int64
+        productId:
+          type: integer
+          format: int64
+        productSku:
+          type: string
+        productName:
+          type: string
+        type:
+          $ref: '#/components/schemas/StockTransactionType'
+        quantity:
+          type: integer
+        previousQuantity:
+          type: integer
+        newQuantity:
+          type: integer
+        note:
+          type: string
+          nullable: true
+        performedBy:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+    StockMovementPage:
+      allOf:
+        - $ref: '#/components/schemas/Page'
+        - type: object
+          required: [content]
+          properties:
+            content:
+              type: array
+              items:
+                $ref: '#/components/schemas/StockMovement'
+    DashboardSummary:
+      type: object
+      required:
+        - totalProducts
+        - totalCategories
+        - totalSuppliers
+        - totalUnitsOnHand
+        - totalStockValue
+        - lowStockCount
+        - outOfStockCount
+        - totalMovements
+        - stockByCategory
+        - movementTrend
+        - lowStockProducts
+        - recentMovements
+      properties:
+        totalProducts:
+          type: integer
+        totalCategories:
+          type: integer
+        totalSuppliers:
+          type: integer
+        totalUnitsOnHand:
+          type: integer
+        totalStockValue:
+          type: number
+        lowStockCount:
+          type: integer
+        outOfStockCount:
+          type: integer
+        totalMovements:
+          type: integer
+        stockByCategory:
+          type: array
+          items:
+            type: object
+            required: [categoryId, categoryName, productCount, unitsOnHand, stockValue]
+            properties:
+              categoryId:
+                type: integer
+                format: int64
+              categoryName:
+                type: string
+              productCount:
+                type: integer
+              unitsOnHand:
+                type: integer
+              stockValue:
+                type: number
+        movementTrend:
+          type: array
+          description: One entry per UTC day for the last 14 days, oldest first.
+          items:
+            type: object
+            required: [date, unitsIn, unitsOut, adjustmentUnits]
+            properties:
+              date:
+                type: string
+                format: date
+              unitsIn:
+                type: integer
+              unitsOut:
+                type: integer
+              adjustmentUnits:
+                type: integer
+        lowStockProducts:
+          type: array
+          items:
+            type: object
+            required: [id, sku, name, categoryName, quantityOnHand, minimumStockLevel, unitPrice]
+            properties:
+              id:
+                type: integer
+                format: int64
+              sku:
+                type: string
+              name:
+                type: string
+              categoryName:
+                type: string
+              quantityOnHand:
+                type: integer
+              minimumStockLevel:
+                type: integer
+              unitPrice:
+                type: number
+        recentMovements:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockMovement'
+    NotificationStatus:
+      type: string
+      enum: [UNREAD, READ]
+    NotificationType:
+      type: string
+      enum: [LOW_STOCK]
+    Notification:
+      type: object
+      required:
+        - id
+        - productId
+        - productSku
+        - productName
+        - type
+        - severity
+        - status
+        - message
+        - quantity
+        - threshold
+        - createdAt
+      properties:
+        id:
+          type: integer
+          format: int64
+        productId:
+          type: integer
+          format: int64
+        productSku:
+          type: string
+        productName:
+          type: string
+        type:
+          $ref: '#/components/schemas/NotificationType'
+        severity:
+          type: string
+          enum: [OUT_OF_STOCK, LOW_STOCK]
+        status:
+          $ref: '#/components/schemas/NotificationStatus'
+        message:
+          type: string
+        quantity:
+          type: integer
+          description: Stock on hand when the alert was raised.
+        threshold:
+          type: integer
+          description: Minimum stock level for the product.
+        createdAt:
+          type: string
+          format: date-time
+        readAt:
+          type: string
+          format: date-time
+          nullable: true
+    NotificationPage:
+      allOf:
+        - $ref: '#/components/schemas/Page'
+        - type: object
+          required: [content]
+          properties:
+            content:
+              type: array
+              items:
+                $ref: '#/components/schemas/Notification'
+    UnreadCount:
+      type: object
+      required: [count]
+      properties:
+        count:
+          type: integer
+          format: int64
+    MarkAllReadResponse:
+      type: object
+      required: [updated]
+      properties:
+        updated:
+          type: integer
+    ReportType:
+      type: string
+      enum: [INVENTORY_SUMMARY, STOCK_MOVEMENTS, LOW_STOCK]
+    ReportStatus:
+      type: string
+      enum: [PENDING, PROCESSING, COMPLETED, FAILED]
+    ReportRequest:
+      type: object
+      required: [type]
+      properties:
+        type:
+          $ref: '#/components/schemas/ReportType'
+    ReportJob:
+      type: object
+      required: [id, type, status, createdAt]
+      properties:
+        id:
+          type: integer
+          format: int64
+        type:
+          $ref: '#/components/schemas/ReportType'
+        status:
+          $ref: '#/components/schemas/ReportStatus'
+        fileName:
+          type: string
+          nullable: true
+        rowCount:
+          type: integer
+          nullable: true
+        errorMessage:
+          type: string
+          nullable: true
+        requestedBy:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        startedAt:
+          type: string
+          format: date-time
+          nullable: true
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+    ReportJobPage:
+      allOf:
+        - $ref: '#/components/schemas/Page'
+        - type: object
+          required: [content]
+          properties:
+            content:
+              type: array
+              items:
+                $ref: '#/components/schemas/ReportJob'
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          example: UP
+        groups:
+          type: array
+          items:
+            type: string
+    Page:
+      type: object
+      required: [content, page, size, totalElements, totalPages, first, last]
+      properties:
+        content:
+          type: array
+          items: {}
+        page:
+          type: integer
+          description: Zero-based page index.
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+        first:
+          type: boolean
+        last:
+          type: boolean

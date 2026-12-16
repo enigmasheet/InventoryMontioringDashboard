@@ -35,6 +35,8 @@ public class ForecastService {
 
 	static final int DEFAULT_FORECAST_MONTHS = 12;
 
+	static final int BACKTEST_HOLDOUT_MONTHS = 3;
+
 	private final DemandHistoryRepository demandHistoryRepository;
 
 	private final ProductRepository productRepository;
@@ -171,9 +173,28 @@ public class ForecastService {
 
 	@Transactional(readOnly = true)
 	public ForecastResponse forecast(int months) {
+		return forecast(months, ForecastGranularity.MONTHLY.name());
+	}
+
+	/**
+	 * Forecasts the next {@code months} months with the monthly model, then
+	 * aggregates history and forecast into the requested reporting granularity.
+	 * Weekly points are day-weighted allocations of monthly totals; all
+	 * granularities preserve the total forecast demand.
+	 */
+	@Transactional(readOnly = true)
+	public ForecastResponse forecast(int months, String granularityValue) {
 		if (months < 1 || months > MAX_FORECAST_MONTHS) {
 			throw new BusinessValidationException("months",
 					"months must be between 1 and " + MAX_FORECAST_MONTHS);
+		}
+		ForecastGranularity granularity;
+		try {
+			granularity = ForecastGranularity.parse(granularityValue);
+		}
+		catch (IllegalArgumentException ex) {
+			throw new BusinessValidationException("granularity",
+					"granularity must be one of WEEKLY, MONTHLY, QUARTERLY, or YEARLY");
 		}
 		List<DemandHistory> rows = demandHistoryRepository.findAllForForecast();
 		Map<Long, ProductSeries> seriesByProduct = new LinkedHashMap<>();
@@ -190,28 +211,39 @@ public class ForecastService {
 			DemandForecaster.Outcome outcome = DemandForecaster.forecast(series.periods, series.quantities, months);
 			int historyMonths = series.periods.size();
 			long historyTotal = 0;
-			List<DemandHistoryPointResponse> history = new ArrayList<>(historyMonths);
+			List<Long> monthlyHistoryQuantities = new ArrayList<>(historyMonths);
 			for (int i = 0; i < historyMonths; i++) {
 				int quantity = series.quantities.get(i);
 				historyTotal += quantity;
-				history.add(new DemandHistoryPointResponse(series.periods.get(i), quantity));
+				monthlyHistoryQuantities.add((long) quantity);
 			}
-			List<DemandForecastPointResponse> forecast = new ArrayList<>(months);
-			long forecastTotal = 0;
-			for (int i = 0; i < outcome.periods().size(); i++) {
-				long quantity = outcome.quantities().get(i);
-				forecastTotal += quantity;
-				forecast.add(new DemandForecastPointResponse(outcome.periods().get(i), quantity));
+			List<ForecastAggregator.PeriodQuantity> historyBuckets = ForecastAggregator.aggregate(
+					series.periods, monthlyHistoryQuantities, granularity);
+			List<ForecastAggregator.PeriodQuantity> forecastBuckets = ForecastAggregator.aggregate(
+					outcome.periods(), outcome.quantities(), granularity);
+			long forecastTotal = forecastBuckets.stream()
+					.mapToLong(ForecastAggregator.PeriodQuantity::quantity)
+					.sum();
+			List<DemandHistoryPointResponse> history = new ArrayList<>(historyBuckets.size());
+			for (ForecastAggregator.PeriodQuantity point : historyBuckets) {
+				history.add(new DemandHistoryPointResponse(point.period(), point.quantity()));
 			}
+			List<DemandForecastPointResponse> forecast = new ArrayList<>(forecastBuckets.size());
+			for (ForecastAggregator.PeriodQuantity point : forecastBuckets) {
+				forecast.add(new DemandForecastPointResponse(point.period(), point.quantity()));
+			}
+			int holdoutMonths = Math.min(BACKTEST_HOLDOUT_MONTHS, historyMonths - 1);
+			DemandForecaster.BacktestOutcome backtest = DemandForecaster.backtest(series.periods,
+					series.quantities, holdoutMonths);
 			Supplier supplier = product.getSupplier();
 			productForecasts.add(new ProductForecastResponse(product.getId(), product.getSku(), product.getName(),
 					product.getCategory().getName(), supplier == null ? null : supplier.getName(),
 					product.getUnitPrice(), Math.round((double) historyTotal / historyMonths),
 					outcome.model().name(), historyMonths, series.periods.get(0),
-					series.periods.get(historyMonths - 1), forecastTotal, List.copyOf(history),
-					List.copyOf(forecast)));
+					series.periods.get(historyMonths - 1), forecastTotal, backtest.mae(), backtest.mape(),
+					backtest.holdoutMonths(), List.copyOf(history), List.copyOf(forecast)));
 		}
-		return new ForecastResponse(months, List.copyOf(productForecasts));
+		return new ForecastResponse(months, granularity, List.copyOf(productForecasts));
 	}
 
 	private static byte[] readBytes(MultipartFile file) {

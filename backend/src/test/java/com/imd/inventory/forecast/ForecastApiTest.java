@@ -372,7 +372,119 @@ class ForecastApiTest {
 		mockMvc.perform(authorized(get("/api/forecast")))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.forecastMonths").value(12))
+				.andExpect(jsonPath("$.granularity").value("MONTHLY"))
 				.andExpect(jsonPath("$.products").isArray());
+	}
+
+	@Test
+	void aggregatesForecastByGranularityAndExposesHoldoutBacktest() throws Exception {
+		String suffix = UUID.randomUUID().toString().substring(0, 8);
+		String alphaSku = "GRAN-" + suffix;
+		String betaSku = "FLAT-" + suffix;
+		String csv = new CsvBuilder()
+				.addMonthly(alphaSku, LocalDate.of(2023, 1, 1), 24, i -> 10 * (i % 12 + 1), "Alpha " + suffix,
+						"Beverages", "12.50", "Acme", "10")
+				.addMonthly(betaSku, LocalDate.of(2023, 1, 1), 24, i -> 50, "Beta " + suffix, "Snacks", "",
+						"", "")
+				.build();
+		mockMvc.perform(authorizedImport(csv)).andExpect(status().isOk());
+
+		MvcResult quarterlyResult = mockMvc.perform(authorized(get("/api/forecast")
+						.param("months", "6")
+						.param("granularity", "QUARTERLY")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.forecastMonths").value(6))
+				.andExpect(jsonPath("$.granularity").value("QUARTERLY"))
+				.andReturn();
+		String quarterlyBody = quarterlyResult.getResponse().getContentAsString(StandardCharsets.UTF_8);
+		Map<String, Object> alphaQuarterly = findProduct(quarterlyBody, alphaSku);
+		List<Map<String, Object>> quarterlyHistory = listOf(alphaQuarterly.get("history"));
+		assertThat(quarterlyHistory).hasSize(8);
+		assertThat(quarterlyHistory.get(0)).containsEntry("period", "2023-01-01")
+				.containsEntry("demandQuantity", 60);
+		assertThat(quarterlyHistory.get(7)).containsEntry("period", "2024-10-01")
+				.containsEntry("demandQuantity", 330);
+		assertThat(listOf(alphaQuarterly.get("forecast"))).containsExactly(
+				Map.of("period", "2025-01-01", "forecastQuantity", 60),
+				Map.of("period", "2025-04-01", "forecastQuantity", 150));
+		assertThat(alphaQuarterly.get("forecastTotal")).isEqualTo(210);
+		assertThat(((Number) alphaQuarterly.get("backtestMae")).doubleValue()).isEqualTo(45.0);
+		assertThat(((Number) alphaQuarterly.get("backtestMape")).doubleValue()).isEqualTo(40.58);
+		assertThat(alphaQuarterly.get("backtestHoldoutMonths")).isEqualTo(3);
+
+		Map<String, Object> betaQuarterly = findProduct(quarterlyBody, betaSku);
+		assertThat(((Number) betaQuarterly.get("backtestMae")).doubleValue()).isEqualTo(0.0);
+		assertThat(((Number) betaQuarterly.get("backtestMape")).doubleValue()).isEqualTo(0.0);
+		assertThat(listOf(betaQuarterly.get("forecast"))).containsExactly(
+				Map.of("period", "2025-01-01", "forecastQuantity", 150),
+				Map.of("period", "2025-04-01", "forecastQuantity", 150));
+
+		MvcResult yearlyResult = mockMvc.perform(authorized(get("/api/forecast")
+						.param("months", "12")
+						.param("granularity", "yearly")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.granularity").value("YEARLY"))
+				.andReturn();
+		Map<String, Object> alphaYearly = findProduct(
+				yearlyResult.getResponse().getContentAsString(StandardCharsets.UTF_8), alphaSku);
+		assertThat(listOf(alphaYearly.get("history"))).containsExactly(
+				Map.of("period", "2023-01-01", "demandQuantity", 780),
+				Map.of("period", "2024-01-01", "demandQuantity", 780));
+		assertThat(listOf(alphaYearly.get("forecast")))
+				.containsExactly(Map.of("period", "2025-01-01", "forecastQuantity", 780));
+		assertThat(alphaYearly.get("forecastTotal")).isEqualTo(780);
+
+		MvcResult weeklyResult = mockMvc.perform(authorized(get("/api/forecast")
+						.param("months", "6")
+						.param("granularity", "WEEKLY")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.granularity").value("WEEKLY"))
+				.andReturn();
+		Map<String, Object> alphaWeekly = findProduct(
+				weeklyResult.getResponse().getContentAsString(StandardCharsets.UTF_8), alphaSku);
+		List<Map<String, Object>> weeklyHistory = listOf(alphaWeekly.get("history"));
+		List<Map<String, Object>> weeklyForecast = listOf(alphaWeekly.get("forecast"));
+		assertThat(weeklyHistory).isNotEmpty().allSatisfy(point -> {
+			assertThat(LocalDate.parse(String.valueOf(point.get("period"))).getDayOfWeek())
+					.isEqualTo(java.time.DayOfWeek.MONDAY);
+			assertThat(point.get("demandQuantity")).isInstanceOf(Number.class);
+		});
+		assertThat(weeklyForecast).isNotEmpty().allSatisfy(point -> {
+			assertThat(LocalDate.parse(String.valueOf(point.get("period"))).getDayOfWeek())
+					.isEqualTo(java.time.DayOfWeek.MONDAY);
+			assertThat(point.get("forecastQuantity")).isInstanceOf(Number.class);
+		});
+		long historyTotal = weeklyHistory.stream()
+				.mapToLong(point -> ((Number) point.get("demandQuantity")).longValue())
+				.sum();
+		long forecastTotal = weeklyForecast.stream()
+				.mapToLong(point -> ((Number) point.get("forecastQuantity")).longValue())
+				.sum();
+		assertThat(historyTotal).isEqualTo(1560);
+		assertThat(forecastTotal).isEqualTo(210);
+		assertThat(alphaWeekly.get("forecastTotal")).isEqualTo(210);
+		assertThat(weeklyHistory.get(0).get("period")).isEqualTo("2022-12-26");
+
+		MvcResult monthlyResult = mockMvc.perform(authorized(get("/api/forecast")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.granularity").value("MONTHLY"))
+				.andReturn();
+		Map<String, Object> alphaMonthly = findProduct(
+				monthlyResult.getResponse().getContentAsString(StandardCharsets.UTF_8), alphaSku);
+		assertThat(listOf(alphaMonthly.get("history"))).hasSize(24);
+		assertThat(listOf(alphaMonthly.get("forecast"))).hasSize(12);
+		assertThat(alphaMonthly.get("backtestHoldoutMonths")).isEqualTo(3);
+	}
+
+	@Test
+	void rejectsInvalidForecastGranularity() throws Exception {
+		MvcResult result = mockMvc.perform(authorized(get("/api/forecast")
+						.param("granularity", "DAILY")))
+				.andExpect(status().isBadRequest())
+				.andReturn();
+
+		assertThat(String.valueOf(errorsOf(result).get("granularity")))
+				.contains("WEEKLY, MONTHLY, QUARTERLY, or YEARLY");
 	}
 
 	private MockMultipartHttpServletRequestBuilder authorizedImport(String csv) {

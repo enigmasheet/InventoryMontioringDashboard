@@ -127,6 +127,46 @@ class DemandForecasterTest {
 				.isInstanceOf(IllegalArgumentException.class);
 	}
 
+	@Test
+	void backtestMeasuresHoldoutErrorsAgainstTheSameForecaster() {
+		// The 21-month training window is below 24 months, so the forecast for the
+		// held-out months falls back to the trailing 6-month average of 10.
+		List<Integer> quantities = new ArrayList<>(constant(21, 10));
+		quantities.addAll(List.of(20, 30, 40));
+
+		DemandForecaster.BacktestOutcome outcome = DemandForecaster.backtest(periods(24), quantities, 3);
+
+		assertThat(outcome.holdoutMonths()).isEqualTo(3);
+		assertThat(outcome.mae()).isEqualByComparingTo("20.00");
+		assertThat(outcome.mape()).isEqualByComparingTo("63.89");
+	}
+
+	@Test
+	void backtestReturnsZeroErrorForPerfectlyPredictedSeries() {
+		DemandForecaster.BacktestOutcome outcome = DemandForecaster.backtest(periods(24), constant(24, 50), 3);
+
+		assertThat(outcome.mae()).isEqualByComparingTo("0.00");
+		assertThat(outcome.mape()).isEqualByComparingTo("0.00");
+	}
+
+	@Test
+	void backtestReturnsNullMapeWhenAllHeldOutActualsAreZero() {
+		DemandForecaster.BacktestOutcome outcome = DemandForecaster.backtest(periods(24), constant(24, 0), 3);
+
+		assertThat(outcome.mae()).isEqualByComparingTo("0.00");
+		assertThat(outcome.mape()).isNull();
+	}
+
+	@Test
+	void backtestRejectsInvalidHoldoutSizes() {
+		assertThatThrownBy(() -> DemandForecaster.backtest(periods(12), constant(12, 5), 0))
+				.isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> DemandForecaster.backtest(periods(12), constant(12, 5), 12))
+				.isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> DemandForecaster.backtest(periods(2), constant(1, 5), 1))
+				.isInstanceOf(IllegalArgumentException.class);
+	}
+
 	private static List<LocalDate> periods(int months) {
 		List<LocalDate> periods = new ArrayList<>();
 		for (int i = 0; i < months; i++) {

@@ -1,8 +1,7 @@
 import "server-only";
 
-import { apiRequest, ApiUnavailableError } from "@/lib/api";
+import { apiRequest, apiStream } from "@/lib/api";
 import type { PageResponse, ReportJob, ReportType } from "@/lib/api-types";
-import { API_URL } from "@/lib/env";
 
 export interface ReportListParams {
   page?: number;
@@ -50,14 +49,8 @@ export async function getReport(id: number, token: string): Promise<ReportJob> {
  * route handler maps upstream statuses to downloads or redirects.
  */
 export async function openReportDownload(id: number, token: string): Promise<Response> {
-  try {
-    return await fetch(`${API_URL}/api/reports/${id}/download`, {
-      method: "GET",
-      headers: { Accept: "text/csv", Authorization: `Bearer ${token}` },
-      cache: "no-store",
-      redirect: "manual",
-    });
-  } catch (error) {
-    throw new ApiUnavailableError("The inventory API is unavailable", { cause: error });
-  }
+  return apiStream(`/api/reports/${id}/download`, {
+    accept: "text/csv",
+    token,
+  });
 }

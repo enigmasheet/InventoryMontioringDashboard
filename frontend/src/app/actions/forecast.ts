@@ -44,6 +44,8 @@ export async function importDemandCsvAction(
   try {
     const summary = await importDemandCsv(entry, token);
     revalidatePath("/forecast");
+    revalidatePath("/forecast/import");
+    revalidatePath("/dashboard");
     const skuLabel = summary.productsImported === 1 ? "SKU" : "SKUs";
     return {
       status: "success",

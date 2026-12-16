@@ -1,21 +1,17 @@
 "use client";
 
-import { useActionState, useCallback, useMemo, useState } from "react";
+import { useActionState, useMemo, useState } from "react";
 import {
   CircleCheck,
   CircleExclamationPoint,
   Download,
   FileSpreadsheet,
   LoaderCircle,
-  RotateCcw,
   Sparkles,
-  TriangleAlert,
 } from "lucide-react";
 
 import {
   generateAndImportDemandCsvAction,
-  resetDemoDataAction,
-  type DemoResetState,
   type GenerateDemandCsvState,
 } from "@/app/actions/demo-data";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -30,7 +26,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
 import {
   buildDemandCsv,
   DEMAND_CSV_DEFAULT_OPTIONS,
@@ -39,41 +34,16 @@ import {
 import { formatMonth } from "@/lib/forecast-format";
 
 const INITIAL_GENERATE_STATE: GenerateDemandCsvState = { status: "idle" };
-const INITIAL_RESET_STATE: DemoResetState = { status: "idle" };
 
-interface DemoDataPanelProps {
-  canReset: boolean;
-}
-
-export function DemoDataPanel({ canReset }: DemoDataPanelProps) {
+export function DemandCsvGeneratorPanel() {
   const [months, setMonths] = useState<number>(DEMAND_CSV_DEFAULT_OPTIONS.months);
   const [endMonth, setEndMonth] = useState<string>(DEMAND_CSV_DEFAULT_OPTIONS.endMonth);
   const [seed, setSeed] = useState<string>(String(DEMAND_CSV_DEFAULT_OPTIONS.seed));
   const [downloadedFile, setDownloadedFile] = useState<string | null>(null);
-  const [confirmReset, setConfirmReset] = useState(false);
-  const [loadSample, setLoadSample] = useState(false);
 
   const [generateState, generateAction, generatePending] = useActionState(
     generateAndImportDemandCsvAction,
     INITIAL_GENERATE_STATE,
-  );
-  const submitReset = useCallback(
-    async (previousState: DemoResetState, formData: FormData) => {
-      const result = await resetDemoDataAction(previousState, formData);
-      if (result.status !== "idle") {
-        // React resets the form after a form action completes. Clear the
-        // controlled checkboxes too so the destructive button locks again
-        // until the user re-confirms the next reset.
-        setConfirmReset(false);
-        setLoadSample(false);
-      }
-      return result;
-    },
-    [],
-  );
-  const [resetState, resetAction, resetPending] = useActionState(
-    submitReset,
-    INITIAL_RESET_STATE,
   );
 
   const preview = useMemo(() => {
@@ -117,28 +87,29 @@ export function DemoDataPanel({ canReset }: DemoDataPanelProps) {
   }
 
   return (
-    <Card id="demo-data">
+    <Card id="generate-demand-csv">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <span className="grid size-7 place-items-center rounded-lg bg-sky-600/10 text-sky-700 dark:text-sky-400">
             <Sparkles className="size-4" aria-hidden="true" />
           </span>
-          Demo data and reset
+          Generate sample demand history
         </CardTitle>
         <CardDescription>
-          Generate a repeatable demand-history CSV on demand, import it in one click, or restore
-          the workspace to its initial empty state before a demo.
+          Build a repeatable nine-SKU CSV with 60 months of seasonal demand history. Download it
+          locally or generate and import it in one step to populate the forecast views.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent>
         <form action={generateAction} className="space-y-4" aria-labelledby="demo-generate-heading">
           <div>
             <h3 id="demo-generate-heading" className="text-sm font-semibold">
-              Generate demand history CSV
+              Generator options
             </h3>
             <p className="text-xs text-muted-foreground">
               Nine SKUs across three categories with the same deterministic values each time for a
-              given seed. Download locally or generate and import in one step.
+              given seed. Generate &amp; import replaces stored history for these nine SKUs, so it
+              can be run repeatedly without creating duplicate rows.
             </p>
           </div>
 
@@ -153,8 +124,8 @@ export function DemoDataPanel({ canReset }: DemoDataPanelProps) {
                     {generateState.summary.productsImported} SKUs,{" "}
                     {generateState.summary.monthlyObservations} monthly observations (
                     {generateState.summary.periodStart} to {generateState.summary.periodEnd}).
-                    Products created: {generateState.summary.productsCreated}, categories
-                    created: {generateState.summary.categoriesCreated}, suppliers created:{" "}
+                    Products created: {generateState.summary.productsCreated}, categories created:{" "}
+                    {generateState.summary.categoriesCreated}, suppliers created:{" "}
                     {generateState.summary.suppliersCreated}.
                   </p>
                 )}
@@ -281,102 +252,7 @@ export function DemoDataPanel({ canReset }: DemoDataPanelProps) {
               </span>
             )}
           </div>
-          <p className="text-xs text-muted-foreground">
-            Generate &amp; import reuses the CSV import endpoint and replaces stored history for
-            these nine SKUs, so it can be run repeatedly without creating duplicate rows.
-          </p>
         </form>
-
-        <Separator />
-
-        <section aria-labelledby="demo-reset-heading" className="space-y-3">
-          <div>
-            <h3 id="demo-reset-heading" className="text-sm font-semibold">
-              Reset to initial state
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              Deletes all products, categories, suppliers, stock movements, notifications,
-              reports and demand history, and restarts their IDs at 1. The administrator login and
-              database schema are kept. This cannot be undone.
-            </p>
-          </div>
-
-          {canReset ? (
-            <form action={resetAction} className="space-y-3">
-              {resetState.status === "success" && resetState.message && (
-                <Alert role="status" className="border-emerald-600/30 bg-emerald-600/5">
-                  <CircleCheck className="text-emerald-600" aria-hidden="true" />
-                  <AlertTitle>Workspace reset</AlertTitle>
-                  <AlertDescription className="text-foreground">
-                    {resetState.message}
-                  </AlertDescription>
-                </Alert>
-              )}
-              {resetState.status === "partial" && resetState.message && (
-                <Alert role="alert" className="border-amber-600/40 bg-amber-600/10">
-                  <TriangleAlert className="text-amber-700 dark:text-amber-400" aria-hidden="true" />
-                  <AlertTitle>Data reset, sample not loaded</AlertTitle>
-                  <AlertDescription className="text-foreground">
-                    {resetState.message}
-                  </AlertDescription>
-                </Alert>
-              )}
-              {resetState.status === "error" && resetState.message && (
-                <Alert variant="destructive" role="alert">
-                  <CircleExclamationPoint aria-hidden="true" />
-                  <AlertTitle>Reset failed</AlertTitle>
-                  <AlertDescription>{resetState.message}</AlertDescription>
-                </Alert>
-              )}
-
-              <div className="space-y-2 rounded-lg border bg-muted/30 p-3">
-                <label className="flex items-start gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    name="confirmReset"
-                    checked={confirmReset}
-                    onChange={(event) => setConfirmReset(event.target.checked)}
-                    disabled={resetPending}
-                    className="mt-0.5 size-4 shrink-0 accent-red-600"
-                  />
-                  <span>
-                    I understand all products, stock movements, notifications, reports and demand
-                    history will be deleted.
-                  </span>
-                </label>
-                <label className="flex items-start gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    name="loadSample"
-                    checked={loadSample}
-                    onChange={(event) => setLoadSample(event.target.checked)}
-                    disabled={resetPending}
-                    className="mt-0.5 size-4 shrink-0 accent-emerald-600"
-                  />
-                  <span>Load the 9-SKU sample after reset (60 months of history)</span>
-                </label>
-              </div>
-
-              <Button type="submit" variant="destructive" disabled={!confirmReset || resetPending}>
-                {resetPending ? (
-                  <>
-                    <LoaderCircle className="animate-spin" aria-hidden="true" />
-                    Resetting...
-                  </>
-                ) : (
-                  <>
-                    <RotateCcw aria-hidden="true" />
-                    Reset data
-                  </>
-                )}
-              </Button>
-            </form>
-          ) : (
-            <p className="rounded-lg border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
-              Only administrators can reset the workspace to its initial state.
-            </p>
-          )}
-        </section>
       </CardContent>
     </Card>
   );

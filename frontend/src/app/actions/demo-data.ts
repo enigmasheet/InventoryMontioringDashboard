@@ -17,6 +17,8 @@ import { destroySession } from "@/lib/session";
 
 const WORKSPACE_PATHS = [
   "/forecast",
+  "/forecast/import",
+  "/forecast/generate",
   "/dashboard",
   "/products",
   "/categories",
@@ -99,6 +101,8 @@ export async function generateAndImportDemandCsvAction(
   try {
     const summary = await importDemandCsvContent(generated.content, generated.filename, token);
     revalidatePath("/forecast");
+    revalidatePath("/forecast/generate");
+    revalidatePath("/dashboard");
     const skuLabel = summary.productsImported === 1 ? "SKU" : "SKUs";
     return {
       status: "success",
@@ -216,6 +220,8 @@ export async function resetDemoDataAction(
     const generated = buildDemandCsv();
     const importSummary = await importDemandCsvContent(generated.content, generated.filename, token);
     revalidatePath("/forecast");
+    revalidatePath("/forecast/generate");
+    revalidatePath("/dashboard");
     return {
       status: "success",
       message: `${baseMessage} Loaded the sample CSV: ${importSummary.productsImported} SKUs with ${importSummary.monthlyObservations} monthly observations.`,

@@ -228,8 +228,9 @@ export interface DemandForecastPoint {
 }
 
 export type ForecastModel = "SEASONAL_TREND" | "MOVING_AVERAGE";
+export type ForecastGranularity = "WEEKLY" | "MONTHLY" | "QUARTERLY" | "YEARLY";
 
-/** One SKU's stored monthly history and its next-months demand forecast. */
+/** One SKU's stored demand history and its on-request demand forecast. */
 export interface ProductForecast {
   productId: number;
   sku: string;
@@ -243,13 +244,20 @@ export interface ProductForecast {
   historyStart: string;
   historyEnd: string;
   forecastTotal: number;
+  /** Mean absolute error over the holdout backtest, in demand units. */
+  backtestMae: number;
+  /** Mean absolute percentage error over the holdout; null when held-out actuals are zero. */
+  backtestMape: number | null;
+  /** Number of most-recent months held out for the backtest. */
+  backtestHoldoutMonths: number;
   history: DemandHistoryPoint[];
   forecast: DemandForecastPoint[];
 }
 
-/** Response returned by `GET /api/forecast?months=12`. */
+/** Response returned by `GET /api/forecast` for the requested horizon and granularity. */
 export interface DemandForecastResponse {
   forecastMonths: number;
+  granularity: ForecastGranularity;
   products: ProductForecast[];
 }
 

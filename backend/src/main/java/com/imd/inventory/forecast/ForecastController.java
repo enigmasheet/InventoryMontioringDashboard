@@ -25,10 +25,14 @@ public class ForecastController {
 		return forecastService.importCsv(file);
 	}
 
-	/** Computes the next {months} monthly demand forecasts for each SKU with history. */
+	/**
+	 * Computes the next {months} monthly demand forecasts for each SKU with history
+	 * and aggregates them into the requested granularity.
+	 */
 	@GetMapping
 	public ForecastResponse forecast(
-			@RequestParam(defaultValue = "" + ForecastService.DEFAULT_FORECAST_MONTHS) int months) {
-		return forecastService.forecast(months);
+			@RequestParam(defaultValue = "" + ForecastService.DEFAULT_FORECAST_MONTHS) int months,
+			@RequestParam(defaultValue = "MONTHLY") String granularity) {
+		return forecastService.forecast(months, granularity);
 	}
 }

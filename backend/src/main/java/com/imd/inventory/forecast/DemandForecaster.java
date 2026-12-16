@@ -1,5 +1,7 @@
 package com.imd.inventory.forecast;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -28,6 +30,14 @@ public final class DemandForecaster {
 
 	public record Outcome(Model model, List<LocalDate> periods, List<Long> quantities,
 			List<Double> seasonalIndices) {
+	}
+
+	/**
+	 * Holdout error metrics for the last {@code holdoutMonths} observations. MAE
+	 * is in demand units; MAPE is a percentage of actual demand and is null when
+	 * every held-out actual value is zero.
+	 */
+	public record BacktestOutcome(int holdoutMonths, BigDecimal mae, BigDecimal mape) {
 	}
 
 	/**
@@ -129,5 +139,47 @@ public final class DemandForecaster {
 			forecasted.add(value <= 0.0 ? 0L : Math.round(value));
 		}
 		return new Outcome(Model.SEASONAL_TREND, List.copyOf(futurePeriods), List.copyOf(forecasted), indexList);
+	}
+
+	/**
+	 * Backtests the same forecaster by training on every observation except the
+	 * last {@code holdoutMonths} and comparing the resulting forecasts with the
+	 * held-out actual values. MAE and MAPE are rounded to two decimal places.
+	 */
+	public static BacktestOutcome backtest(List<LocalDate> periods, List<Integer> quantities,
+			int holdoutMonths) {
+		if (periods == null || quantities == null || periods.size() != quantities.size()) {
+			throw new IllegalArgumentException("periods and quantities must be non-null and the same size");
+		}
+		if (holdoutMonths < 1 || periods.size() <= holdoutMonths) {
+			throw new IllegalArgumentException(
+					"holdoutMonths must be between 1 and the number of observations minus 1");
+		}
+		int n = periods.size();
+		int trainingSize = n - holdoutMonths;
+		Outcome outcome = forecast(List.copyOf(periods.subList(0, trainingSize)),
+				List.copyOf(quantities.subList(0, trainingSize)), holdoutMonths);
+
+		double absoluteErrorSum = 0;
+		double percentageErrorSum = 0;
+		int percentageCount = 0;
+		for (int h = 0; h < holdoutMonths; h++) {
+			long actual = quantities.get(trainingSize + h);
+			long predicted = outcome.quantities().get(h);
+			double error = Math.abs(actual - predicted);
+			absoluteErrorSum += error;
+			if (actual > 0) {
+				percentageErrorSum += error / actual;
+				percentageCount++;
+			}
+		}
+		BigDecimal mae = roundToTwoDecimals(absoluteErrorSum / holdoutMonths);
+		BigDecimal mape = percentageCount == 0 ? null
+				: roundToTwoDecimals(percentageErrorSum / percentageCount * 100.0);
+		return new BacktestOutcome(holdoutMonths, mae, mape);
+	}
+
+	private static BigDecimal roundToTwoDecimals(double value) {
+		return BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP);
 	}
 }

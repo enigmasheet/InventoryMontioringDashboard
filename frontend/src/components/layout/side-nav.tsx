@@ -6,7 +6,10 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { NAV_GROUPS } from "@/components/layout/nav-items";
 
-function isActive(pathname: string, href: string): boolean {
+function isActive(pathname: string, href: string, exact: boolean): boolean {
+  if (exact) {
+    return pathname === href;
+  }
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -37,7 +40,7 @@ export function SideNav({
           </p>
           <ul className={cn("mt-2 space-y-1", isMobile && "mt-0 flex items-center gap-1 space-y-0")}>
             {group.items.map((item) => {
-              const active = isActive(pathname, item.href);
+              const active = isActive(pathname, item.href, item.exact === true);
               const Icon = item.icon;
               return (
                 <li key={item.href}>

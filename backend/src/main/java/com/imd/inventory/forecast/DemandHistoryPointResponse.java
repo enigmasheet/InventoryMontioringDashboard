@@ -2,5 +2,5 @@ package com.imd.inventory.forecast;
 
 import java.time.LocalDate;
 
-public record DemandHistoryPointResponse(LocalDate period, int demandQuantity) {
+public record DemandHistoryPointResponse(LocalDate period, long demandQuantity) {
 }

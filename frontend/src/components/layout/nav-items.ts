@@ -3,6 +3,8 @@ import {
   ArrowLeftRight,
   Bell,
   FileChartColumn,
+  FileSpreadsheet,
+  FileUp,
   LayoutDashboard,
   Package,
   Tags,
@@ -14,6 +16,8 @@ export interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
+  /** Match only the exact path so nested routes do not mark this item active. */
+  exact?: boolean;
 }
 
 export interface NavGroup {
@@ -39,8 +43,15 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/stock", label: "Stock movements", icon: ArrowLeftRight },
       { href: "/reports", label: "Reports", icon: FileChartColumn },
-      { href: "/forecast", label: "Demand forecast", icon: TrendingUp },
       { href: "/notifications", label: "Notifications", icon: Bell },
+    ],
+  },
+  {
+    label: "Forecast",
+    items: [
+      { href: "/forecast", label: "Demand forecast", icon: TrendingUp, exact: true },
+      { href: "/forecast/import", label: "Import history", icon: FileUp },
+      { href: "/forecast/generate", label: "Generate demo data", icon: FileSpreadsheet },
     ],
   },
 ];

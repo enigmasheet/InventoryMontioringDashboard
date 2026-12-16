@@ -14,9 +14,9 @@ import {
 import type { CategoryStock, MovementTrendPoint } from "@/lib/api-types";
 
 const TREND_COLORS = {
-  unitsIn: "#059669",
-  unitsOut: "#dc2626",
-  adjustmentUnits: "#d97706",
+  unitsIn: "var(--chart-in)",
+  unitsOut: "var(--chart-out)",
+  adjustmentUnits: "var(--chart-adjustment)",
 } as const;
 
 const axisTick = { fill: "currentColor", fontSize: 11 };
@@ -142,7 +142,12 @@ export function CategoryStockChart({ data }: ChartProps<CategoryStock>) {
               fontSize: 12,
             }}
           />
-          <Bar dataKey="unitsOnHand" name="Units on hand" fill="#059669" radius={[0, 3, 3, 0]} />
+          <Bar
+            dataKey="unitsOnHand"
+            name="Units on hand"
+            fill="var(--chart-history)"
+            radius={[0, 3, 3, 0]}
+          />
         </BarChart>
       </ResponsiveContainer>
     </div>

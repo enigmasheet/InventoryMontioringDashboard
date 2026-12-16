@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { ArrowRight, ChartColumn } from "lucide-react";
 
 import { CategoryStockChart, MovementTrendChart } from "@/components/dashboard/charts";
+import { ForecastOverviewCard } from "@/components/dashboard/forecast-overview-card";
 import { KpiCards } from "@/components/dashboard/kpi-cards";
 import { LowStockTable } from "@/components/dashboard/low-stock-table";
 import { RecentMovementsCard } from "@/components/dashboard/recent-movements-card";
@@ -163,6 +164,8 @@ export default async function DashboardPage() {
         <LowStockTable summary={summary} />
         <RecentMovementsCard summary={summary} />
       </div>
+
+      <ForecastOverviewCard token={token} />
     </div>
   );
 }

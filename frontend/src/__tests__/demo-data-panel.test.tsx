@@ -42,7 +42,10 @@ const RESET_SUMMARY: ResetSummaryResponse = {
   usersPreserved: 1,
 };
 
-const createObjectURL = jest.fn((_blob: Blob) => "blob:mock-download");
+const createObjectURL = jest.fn((blob: Blob) => {
+  expect(blob).toBeInstanceOf(Blob);
+  return "blob:mock-download";
+});
 const revokeObjectURL = jest.fn();
 
 beforeAll(() => {
@@ -125,12 +128,15 @@ describe("DemoDataPanel", () => {
     expect(blob).toBeInstanceOf(Blob);
     expect(blob.type).toBe("text/csv;charset=utf-8");
     expect(clickSpy).toHaveBeenCalledTimes(1);
-    const anchor = clickSpy.mock.instances[0] as HTMLAnchorElement;
+    const anchor = clickSpy.mock.instances[0] as unknown as HTMLAnchorElement;
     expect(anchor.download).toBe("demand-history-2026-12.csv");
     expect(anchor.getAttribute("href")).toBe("blob:mock-download");
-    expect(revokeObjectURL).toHaveBeenCalledWith("blob:mock-download");
     expect(screen.getByRole("status")).toHaveTextContent("Downloaded demand-history-2026-12.csv");
     expect(mockedGenerate).not.toHaveBeenCalled();
+    await waitFor(
+      () => expect(revokeObjectURL).toHaveBeenCalledWith("blob:mock-download"),
+      { timeout: 2000 },
+    );
   });
 
   it("submits the selected options to generate and import the CSV", async () => {
@@ -334,9 +340,30 @@ describe("DemoDataPanel", () => {
 
     expect(await screen.findByRole("status")).toHaveTextContent("Workspace reset");
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /reset data/i })).toBeEnabled();
+      expect(confirm).not.toBeChecked();
+      expect(screen.getByLabelText(/Load the 9-SKU sample after reset/i)).not.toBeChecked();
+      expect(screen.getByRole("button", { name: /reset data/i })).toBeDisabled();
     });
     expect(confirm).toBeEnabled();
+  });
+
+  it("requires confirmation again after a failed reset attempt", async () => {
+    const user = userEvent.setup();
+    mockedReset.mockResolvedValue({
+      status: "error",
+      message: "Report generation is in progress. Wait for active reports to finish and try again.",
+    });
+    render(<DemoDataPanel canReset />);
+
+    const confirm = screen.getByLabelText(/I understand all products/i);
+    await user.click(confirm);
+    await user.click(screen.getByRole("button", { name: /reset data/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Reset failed");
+    await waitFor(() => {
+      expect(confirm).not.toBeChecked();
+      expect(screen.getByRole("button", { name: /reset data/i })).toBeDisabled();
+    });
   });
 
   it("hides the reset form from non-admin users", () => {

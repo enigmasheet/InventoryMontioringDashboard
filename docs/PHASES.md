@@ -19,6 +19,7 @@ Status values: `Pending`, `In progress`, `Done`, `Blocked`.
 | 12 | Tests and hardening | Unit/slice/integration/concurrency tests, security and performance review, CI | Done |
 | 13 | Documentation and demo | README, ER/use-case diagrams, Postman collection, screenshots, optional deployment | Done |
 | 14 | Demand CSV import and forecasting | Validated atomic CSV import (`POST /api/forecast/import`), seasonal+trend and moving-average forecasts (`GET /api/forecast`), Flyway `V3`, `/forecast` UI with chart and table, tests and docs | Done |
+| 14 (extension) | Demo data controls | Deterministic CSV generator + local download, one-click generate & import, admin-only workspace reset (`POST /api/admin/reset`) with optional sample reload, tests and docs | Done |
 
 ## Current focus
 
@@ -28,6 +29,16 @@ all-or-nothing CSV import with row-level errors, on-request forecasts using
 seasonal decomposition + linear trend (or recent 6-month moving average for
 12–23 month series), the `/forecast` dashboard page with Recharts chart, sample
 CSV, tests, and OpenAPI/Postman/README updates.
+
+Phase 14 extension (demo data controls) is complete: the `/forecast` page now
+has a **Demo data and reset** card backed by a shared pure-TypeScript
+deterministic CSV generator (12/24/36/60 months, `YYYY-MM` end month, seed;
+defaults reproduce the bundled 9-SKU/540-row sample byte-for-byte), local
+**Download CSV**, one-click **Generate & import** through the existing
+validated import endpoint, and an administrator-only **Reset data** Server
+Action backed by `POST /api/admin/reset` (`TRUNCATE ... RESTART IDENTITY
+CASCADE` in one transaction, keeping users and Flyway history, `409` while a
+report job is active, optional post-reset sample reload).
 
 ## Local toolchain
 
@@ -278,3 +289,25 @@ CSV, tests, and OpenAPI/Postman/README updates.
   authenticated `/forecast` server render, unauthenticated redirects, sample CSV
   download); smoke-test products, suppliers, categories, and demand history were
   removed afterwards.
+- 2026-12-16 — Phase 14 extension completed. Added the `/forecast` **Demo data
+  and reset** card with a shared pure-TypeScript deterministic generator
+  (`src/lib/demand-csv-generator.ts`; 12/24/36/60 months, `YYYY-MM` end month and
+  seed; defaults reproduce the bundled 9-SKU/540-row sample byte-for-byte),
+  browser-only **Download CSV**, one-click **Generate & import** via Server
+  Action + existing import endpoint, and an administrator-only **Reset data**
+  Server Action with a required confirmation checkbox and optional sample reload.
+  Backend adds `POST /api/admin/reset` (`DemoResetController`,
+  `DemoResetService`, `ResetSummaryResponse`): one transaction truncates
+  `demand_history`, `notifications`, `report_jobs`, `stock_transactions`,
+  `products`, `suppliers`, and `categories` with `RESTART IDENTITY CASCADE`,
+  preserves users and Flyway history, returns `409 Reset unavailable` while a
+  report job is `PENDING`/`PROCESSING`, and returns `403` for non-admins.
+  Backend: 131 tests passing (including `AdminResetApiTest`). Frontend: lint,
+  typecheck, production build, and `15 suites / 113 tests` passing. Updated
+  OpenAPI (22 paths / 33 operations / 48 refs) and Postman collection (11
+  folders / 57 requests / 57 scripts / 16 template vars), plus README and phase
+  notes. Live verification with `agent-browser` against the production frontend
+  covered deterministic preview, 60-month generate & import (540 rows, 9 SKUs),
+  12-month generate & import (108 rows, Jan–Dec 2026), reset confirmation gating,
+  and admin reset (deleted 9 products, 3 categories, 7 suppliers, 108 demand rows;
+  preserved the admin user) leaving the workspace empty for demos.

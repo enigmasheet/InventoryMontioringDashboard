@@ -46,10 +46,20 @@ so browser JavaScript never sees the token.
   series; forecasts are never persisted. A `/forecast` dashboard page offers
   CSV upload with row-level error feedback, a per-SKU summary table, and a
   Recharts history-plus-forecast chart.
-- **Hardening, tests, and docs** — 128 backend tests (including concurrency
-  tests), 73 frontend Jest tests, security/performance review, CI workflow,
-  OpenAPI contract, Postman collection, diagrams, deployment notes, and
-  screenshots.
+- **Demo data and reset** — the `/forecast` page includes a Demo data and reset
+  card with a deterministic client/server CSV generator (9 SKUs, 3 categories,
+  7 suppliers; 12/24/36/60-month windows, `YYYY-MM` end month and seed). The
+  default seed `313` with 60 months ending `2026-12` reproduces the bundled
+  540-row sample byte-for-byte. **Download CSV** saves the generated file
+  locally, **Generate & import** posts generated CSV text through the same
+  validated import endpoint, and an administrator-only **Reset data** action
+  (`POST /api/admin/reset`) truncates every business table, restarts identity
+  sequences at 1, keeps users/Flyway history, rejects with `409` while a report
+  job is active, and can optionally reload the 9-SKU sample afterwards.
+- **Hardening, tests, and docs** — 131 backend tests (including concurrency
+  tests), 112 frontend Jest tests across 15 suites, security/performance
+  review, CI workflow, OpenAPI contract, Postman collection, diagrams,
+  deployment notes, and screenshots.
 
 See [docs/PHASES.md](docs/PHASES.md) for the full phase tracker, acceptance
 criteria, verification log, and update history.
@@ -132,13 +142,15 @@ Key design choices:
 │   ├── src/main/java/          # Controllers, services, repositories, security, reports, forecast
 │   ├── src/main/resources/
 │   │   └── db/migration/       # Flyway V1__init.sql, V2__products_sku_lower_unique.sql, V3__demand_forecast.sql
-│   └── src/test/java/          # 128 unit/integration/concurrency tests
+│   └── src/test/java/          # 131 unit/integration/concurrency tests
 ├── frontend/                   # Next.js App Router application
 │   ├── public/sample-demand-history.csv  # Sample import file (9 SKUs, 3 categories, 60 months)
 │   ├── src/app/                # Login, dashboard, categories, suppliers, products,
-│   │                           # stock, notifications, reports, forecast, download proxy
-│   ├── src/lib/                # Server-only API client, session cookie, formatting
-│   ├── src/__tests__/ + lib/__tests__/  # 11 Jest suites, 73 tests
+│   │                           # stock, notifications, reports, forecast, download proxy,
+│   │                           # demo-data Server Actions
+│   ├── src/lib/                # Server-only API client, session cookie, formatting,
+│   │                           # shared demand CSV generator
+│   ├── src/__tests__/ + lib/__tests__/  # 15 Jest suites, 112 tests
 │   └── jest.config.mjs         # Jest via next/jest
 ├── docs/
 │   ├── PHASES.md
@@ -294,6 +306,7 @@ uses zero-based `page`, `size` (default 20, max 100; reports default 10), and
 | Notifications | `GET /api/notifications`, `GET /api/notifications/unread-count`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all` |
 | Reports | `POST /api/reports` (`202`), `GET /api/reports`, `GET /api/reports/{id}`, `GET /api/reports/{id}/download` |
 | Forecast | `POST /api/forecast/import` (multipart `file`), `GET /api/forecast?months=1..24` (default 12) |
+| Admin | `POST /api/admin/reset` (`ADMIN` role only; clears business data, restarts ids, keeps users) |
 | Actuator | `GET /actuator/health` (public, status only), `GET /actuator/info` (authenticated, `{}`) |
 
 Error responses on `/api/**` are RFC 9457 `application/problem+json` with
@@ -301,13 +314,14 @@ Error responses on `/api/**` are RFC 9457 `application/problem+json` with
 map for validation/business failures.
 
 - **OpenAPI contract:** [docs/openapi.yaml](docs/openapi.yaml) — OpenAPI 3.0.3,
-  21 paths / 32 operations (30 API operations matching the controllers plus the
+  22 paths / 33 operations (31 API operations matching the controllers plus the
   two actuator endpoints).
 - **Postman collection:** [docs/MCS313.postman_collection.json](docs/MCS313.postman_collection.json)
-  — 10 folders and 56 requests with test scripts; set the `password` collection
+  — 11 folders and 57 requests with test scripts; set the `password` collection
   variable and run **Auth → Login** first to capture the JWT for later
   requests. The Forecast folder imports `docs/sample-demand-history.csv`
-  (run Postman from the repository root or re-select the file).
+  (run Postman from the repository root or re-select the file); the Admin folder
+  resets the demo workspace (`POST /api/admin/reset`).
 
 ### Demand history CSV import and forecast
 
@@ -340,19 +354,57 @@ sample file with 60 consecutive monthly rows for 9 SKUs across 3 categories
   recent 6-month moving average. Forecast quantities are clamped at zero and
   computed on request (never stored).
 
+### Demo data generator and reset
+
+The **Demo data and reset** card on `/forecast` makes repeatable demos and
+clean resets possible without scripts:
+
+- **CSV generator:** `src/lib/demand-csv-generator.ts` is pure TypeScript shared
+  by the browser download and the Server Action. Options are months
+  (`12`, `24`, `36`, or `60`; default `60`), end month (`YYYY-MM`; default
+  `2026-12`), and seed (integer `1`–`999999`; default `313`). It emits the
+  strict 8-column header (`sku,date,demand_qty,product_name,category,unit_price,supplier,minimum_stock_level`),
+  nine SKUs across three categories and seven suppliers, calendar-month-aligned
+  seasonal patterns, and one row per SKU per month. The defaults reproduce
+  `docs/sample-demand-history.csv` (540 rows, 39,622 bytes) byte-for-byte; other
+  seeds use a deterministic PRNG to vary quantities while keeping dates and
+  SKUs fixed. A live preview shows SKU/category/supplier/row counts and the
+  period range; invalid options disable both actions and display the reason.
+- **Download CSV:** creates a `Blob` URL in the browser and clicks a temporary
+  download link (`demand-history-<endMonth>.csv`); no API call is involved.
+- **Generate & import:** the Server Action generates the CSV on the server from
+  the submitted options, uploads it to `POST /api/forecast/import` as a
+  multipart `file`, revalidates `/forecast`, and shows imported-observation
+  totals. Re-running replaces history for those nine SKUs without duplicates.
+  `400` responses surface row-level errors; `401` clears the session cookie and
+  redirects to `/login`; `413`, unavailable, and unexpected failures map to
+  safe messages.
+- **Reset data:** shown only to administrators (`user.role === "ADMIN"` in the
+  page and `@PreAuthorize("hasRole('ADMIN')")` on `POST /api/admin/reset`).
+  Requires ticking the confirmation checkbox, then executes
+  `TRUNCATE TABLE demand_history, notifications, report_jobs, stock_transactions, products, suppliers, categories RESTART IDENTITY CASCADE`
+  in one transaction and returns the deleted row counts plus
+  `usersPreserved`. User accounts and Flyway history stay intact, so the
+  current JWT keeps working. Any `PENDING`/`PROCESSING` report job blocks the
+  reset with `409` ProblemDetail (`Reset unavailable`); non-admin users receive
+  `403`. The optional **Load the 9-SKU sample after reset** checkbox imports
+  the default generated sample after the reset and reports a partial-success
+  warning if that follow-up import fails. Success revalidates `/forecast` and
+  the other workspace routes.
+
 ## Testing and quality gates
 
 Final verification run on 2026-12-16:
 
 | Check | Command | Result |
 |---|---|---|
-| Backend tests | `cd backend; .\mvnw.cmd test` | `BUILD SUCCESS` — 128 tests, 0 failures, 0 errors |
+| Backend tests | `cd backend; .\mvnw.cmd test` | `BUILD SUCCESS` — 131 tests, 0 failures, 0 errors |
 | Frontend lint | `cd frontend; npm run lint` | Exit code 0 |
 | Frontend type check | `cd frontend; npm run typecheck` | Exit code 0 (TypeScript 7 compiler) |
-| Frontend tests | `cd frontend; npm test -- --ci` | 11 suites, 73 tests passed |
+| Frontend tests | `cd frontend; npm test -- --ci` | 15 suites, 113 tests passed |
 | Frontend production build | `cd frontend; npm run build` | Exit code 0; dynamic routes compiled (including `/forecast`) |
-| Documentation validation | `node` script with `js-yaml` | OpenAPI parsed, 32 operations (30 API ops), 47 refs resolved; Postman JSON/scripts valid (10 folders, 56 requests) |
-| Live smoke test | Node script against running backend + Next.js dev server | 24/24 checks passed: login, atomic CSV rejection with row errors, 9-SKU/540-row sample import, 12/24-month forecasts, re-import replacement, 401/400/415 responses, authenticated `/forecast` SSR, `/login` redirects, sample download; smoke records removed afterwards |
+| Documentation validation | `node` script with `js-yaml` | OpenAPI parsed, 22 paths / 33 operations (31 API ops), 48 refs resolved; Postman JSON/scripts valid (11 folders, 57 requests, 57 scripts, 16 template vars) |
+| Live smoke test | Node script + `agent-browser` against running backend and production Next.js server | 14/14 demo/reset API + SSR checks passed (generator parity, login, unauthenticated reset `401`, admin reset idempotency, 9-SKU/540-row generated CSV import, reset deleting 9 products / 3 categories / 7 suppliers / 540 demand rows while preserving users, empty-state SSR, `/login` redirect). Browser flow verified deterministic preview, local download status, 60-month (540 rows) and 12-month (108 rows) generate & import, reset confirmation gating, and reset returning checkboxes to unchecked with the button disabled. Workspace left empty afterwards |
 
 Backend integration tests run against the separate `imd_test` database on
 `localhost:5433` (created by `docker/init/01-create-test-database.sql` or by the

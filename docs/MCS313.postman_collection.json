@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "4b8f6f2e-6a1c-4e0d-9a51-3f6d2c9b7a10",
     "name": "MCS313 Inventory Monitoring Dashboard API",
-    "description": "Postman collection for the Inventory Monitoring Dashboard REST API (Spring Boot 4.2, Java 25, PostgreSQL 18).\n\n## How to use\n1. Start the backend on http://localhost:8080 (see README quick start).\n2. Open the collection variables and set the `password` variable to your local `APP_ADMIN_PASSWORD` (default username is `admin`).\n3. Run **Auth > Login** first. Its test script stores the JWT in the `token` collection variable, which the collection-level Bearer auth uses for every protected request.\n4. Run the folders in order (Auth, Categories, Suppliers, Products, Stock, Dashboard, Notifications, Reports, Forecast, Actuator) or use the Collection Runner with a delay between requests.\n\nCreate requests capture ids into collection variables (`categoryId`, `categoryId2`, `supplierId`, `productId`, `productId2`, `movementId`, `reportId`, and others) so later requests work without manual copying.\n\n## Notes\n- The Forecast folder imports `docs/sample-demand-history.csv` (9 SKUs across 3 categories, 60 monthly rows each, 540 rows) via multipart upload; run Postman from the repository root or re-select the file in the request body. Importing the same SKU again replaces its earlier monthly history, and missing categories/suppliers/products are created automatically. Forecasts are computed on request (`months` 1-24, default 12) and are never persisted.\n- Reports are generated asynchronously on worker threads. `POST /api/reports` returns `202`, `GET /api/reports/{id}` reports `PENDING`, `PROCESSING`, `COMPLETED`, or `FAILED`, and `download` returns `200` once completed or `409` while it is still pending/processing or if it failed. Re-send the download request after a moment.\n- Low-stock notifications are created by the scheduled stock monitor (every 60 seconds by default). The Notifications folder works once a product is below its minimum stock level and a monitor pass has run.\n- Validation errors use RFC 9457 `application/problem+json` with an `errors` field map; validation failures return `400`, missing/invalid tokens `401`, duplicates/references/stale versions `409`, and a full report queue `429`.",
+    "description": "Postman collection for the Inventory Monitoring Dashboard REST API (Spring Boot 4.2, Java 25, PostgreSQL 18).\n\n## How to use\n1. Start the backend on http://localhost:8080 (see README quick start).\n2. Open the collection variables and set the `password` variable to your local `APP_ADMIN_PASSWORD` (default username is `admin`).\n3. Run **Auth > Login** first. Its test script stores the JWT in the `token` collection variable, which the collection-level Bearer auth uses for every protected request.\n4. Run the folders in order (Auth, Categories, Suppliers, Products, Stock, Dashboard, Notifications, Reports, Forecast, Admin, Actuator) or use the Collection Runner with a delay between requests.\n\nCreate requests capture ids into collection variables (`categoryId`, `categoryId2`, `supplierId`, `productId`, `productId2`, `movementId`, `reportId`, and others) so later requests work without manual copying.\n\n## Notes\n- The Forecast folder imports `docs/sample-demand-history.csv` (9 SKUs across 3 categories, 60 monthly rows each, 540 rows) via multipart upload; run Postman from the repository root or re-select the file in the request body. Importing the same SKU again replaces its earlier monthly history, and missing categories/suppliers/products are created automatically. Forecasts are computed on request (`months` 1-24, default 12) and are never persisted.\n- The Admin folder calls `POST /api/admin/reset`, which deletes all products, categories, suppliers, stock movements, notifications, report jobs, and demand history and restarts their ids at 1 while keeping user accounts (including the signed-in administrator) and Flyway history. It is destructive: requires the `ADMIN` role (`403` otherwise), returns `409` while a report job is pending or processing, needs no request body, and its test script asserts the deleted-row counts.\n- Reports are generated asynchronously on worker threads. `POST /api/reports` returns `202`, `GET /api/reports/{id}` reports `PENDING`, `PROCESSING`, `COMPLETED`, or `FAILED`, and `download` returns `200` once completed or `409` while it is still pending/processing or if it failed. Re-send the download request after a moment.\n- Low-stock notifications are created by the scheduled stock monitor (every 60 seconds by default). The Notifications folder works once a product is below its minimum stock level and a monitor pass has run.\n- Validation errors use RFC 9457 `application/problem+json` with an `errors` field map; validation failures return `400`, missing/invalid tokens `401`, duplicates/references/stale versions `409`, and a full report queue `429`.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -16,23 +16,74 @@
     ]
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:8080" },
-    { "key": "username", "value": "admin" },
-    { "key": "password", "value": "" },
-    { "key": "token", "value": "" },
-    { "key": "categoryId", "value": "" },
-    { "key": "categoryId2", "value": "" },
-    { "key": "disposableCategoryId", "value": "" },
-    { "key": "supplierId", "value": "" },
-    { "key": "disposableSupplierId", "value": "" },
-    { "key": "productId", "value": "" },
-    { "key": "productId2", "value": "" },
-    { "key": "disposableProductId", "value": "" },
-    { "key": "productVersion", "value": "0" },
-    { "key": "staleProductVersion", "value": "0" },
-    { "key": "movementId", "value": "" },
-    { "key": "notificationId", "value": "" },
-    { "key": "reportId", "value": "" }
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "username",
+      "value": "admin"
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "categoryId",
+      "value": ""
+    },
+    {
+      "key": "categoryId2",
+      "value": ""
+    },
+    {
+      "key": "disposableCategoryId",
+      "value": ""
+    },
+    {
+      "key": "supplierId",
+      "value": ""
+    },
+    {
+      "key": "disposableSupplierId",
+      "value": ""
+    },
+    {
+      "key": "productId",
+      "value": ""
+    },
+    {
+      "key": "productId2",
+      "value": ""
+    },
+    {
+      "key": "disposableProductId",
+      "value": ""
+    },
+    {
+      "key": "productVersion",
+      "value": "0"
+    },
+    {
+      "key": "staleProductVersion",
+      "value": "0"
+    },
+    {
+      "key": "movementId",
+      "value": ""
+    },
+    {
+      "key": "notificationId",
+      "value": ""
+    },
+    {
+      "key": "reportId",
+      "value": ""
+    }
   ],
   "item": [
     {
@@ -59,9 +110,16 @@
             }
           ],
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
@@ -113,9 +171,16 @@
             }
           ],
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"definitely-not-the-password\"\n}"
@@ -144,9 +209,16 @@
             }
           ],
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"username\": \"\",\n  \"password\": \"\"\n}"
@@ -179,7 +251,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Beverages\",\n  \"description\": \"Drinks and juices\"\n}"
@@ -206,7 +283,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Snacks\",\n  \"description\": \"Packaged snacks\"\n}"
@@ -234,7 +316,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"BEVERAGES\"\n}"
@@ -260,7 +347,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Temporary {{$timestamp}}\",\n  \"description\": \"Created only to demonstrate delete\"\n}"
@@ -333,7 +425,12 @@
           ],
           "request": {
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Beverages\",\n  \"description\": \"Cold and hot drinks\"\n}"
@@ -409,7 +506,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Himalayan Distributors\",\n  \"contactName\": \"Asha Gurung\",\n  \"email\": \"orders@himalayan.example\",\n  \"phone\": \"+977-1-5550100\",\n  \"address\": \"Kathmandu\"\n}"
@@ -435,7 +537,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Invalid Email Supplier\",\n  \"email\": \"not-an-email\"\n}"
@@ -461,7 +568,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Temporary Supplier {{$timestamp}}\"\n}"
@@ -531,7 +643,12 @@
           ],
           "request": {
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Himalayan Distributors\",\n  \"contactName\": \"Asha Gurung\",\n  \"email\": \"orders@himalayan.example\",\n  \"phone\": \"+977-1-5550199\",\n  \"address\": \"Kathmandu\"\n}"
@@ -588,7 +705,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"sku\": \"BEV-COLA-500\",\n  \"name\": \"Cola 500 ml\",\n  \"description\": \"Sparkling cola\",\n  \"categoryId\": {{categoryId}},\n  \"supplierId\": {{supplierId}},\n  \"unitPrice\": 4.50,\n  \"minimumStockLevel\": 5\n}"
@@ -616,7 +738,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"sku\": \"SNK-CHIPS-100\",\n  \"name\": \"Chips 100 g\",\n  \"description\": \"Salted potato chips\",\n  \"categoryId\": {{categoryId2}},\n  \"unitPrice\": 2.50,\n  \"minimumStockLevel\": 10\n}"
@@ -643,7 +770,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"sku\": \"TMP-{{$timestamp}}\",\n  \"name\": \"Temporary Product\",\n  \"categoryId\": {{categoryId}},\n  \"unitPrice\": 1.00,\n  \"minimumStockLevel\": 1\n}"
@@ -726,7 +858,12 @@
           ],
           "request": {
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"sku\": \"BEV-COLA-500\",\n  \"name\": \"Cola 500 ml\",\n  \"description\": \"Sparkling cola\",\n  \"categoryId\": {{categoryId}},\n  \"supplierId\": {{supplierId}},\n  \"unitPrice\": 4.75,\n  \"minimumStockLevel\": 5,\n  \"version\": {{productVersion}}\n}"
@@ -755,7 +892,12 @@
           ],
           "request": {
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"sku\": \"BEV-COLA-500\",\n  \"name\": \"Cola 500 ml\",\n  \"description\": \"Sparkling cola\",\n  \"categoryId\": {{categoryId}},\n  \"supplierId\": {{supplierId}},\n  \"unitPrice\": 4.75,\n  \"minimumStockLevel\": 5,\n  \"version\": {{staleProductVersion}}\n}"
@@ -812,7 +954,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"productId\": {{productId}},\n  \"type\": \"STOCK_IN\",\n  \"quantity\": 20,\n  \"note\": \"Initial delivery\"\n}"
@@ -840,7 +987,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"productId\": {{productId}},\n  \"type\": \"STOCK_OUT\",\n  \"quantity\": 5,\n  \"note\": \"Counter sale\"\n}"
@@ -869,7 +1021,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"productId\": {{productId}},\n  \"type\": \"ADJUSTMENT\",\n  \"quantity\": -2,\n  \"note\": \"Damaged units\"\n}"
@@ -897,7 +1054,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"productId\": {{productId}},\n  \"type\": \"STOCK_OUT\",\n  \"quantity\": 9999\n}"
@@ -924,7 +1086,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"productId\": {{productId2}},\n  \"type\": \"STOCK_IN\",\n  \"quantity\": 6,\n  \"note\": \"Opening stock\"\n}"
@@ -1217,7 +1384,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"type\": \"INVENTORY_SUMMARY\"\n}"
@@ -1243,7 +1415,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"type\": \"STOCK_MOVEMENTS\"\n}"
@@ -1269,7 +1446,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"type\": \"LOW_STOCK\"\n}"
@@ -1295,7 +1477,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"type\": \"BOGUS\"\n}"
@@ -1508,6 +1695,38 @@
       ]
     },
     {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Reset demo workspace (admin only)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK reset summary', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  ['demandHistoryDeleted', 'notificationsDeleted', 'reportJobsDeleted', 'stockMovementsDeleted', 'productsDeleted', 'suppliersDeleted', 'categoriesDeleted', 'usersPreserved'].forEach((field) => {",
+                  "    pm.expect(body[field], field).to.be.a('number').and.at.least(0);",
+                  "  });",
+                  "  pm.expect(body.usersPreserved).to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/reset",
+            "description": "Administrator-only (`ADMIN` role) destructive maintenance call with no request body. Deletes all demand history, notifications, report jobs, stock movements, products, suppliers, and categories in one transaction and restarts their identity sequences at 1. User accounts and Flyway history are kept, so the current token remains valid. Returns `403` for non-admin users and `409` problem+json while any report job is `PENDING` or `PROCESSING`."
+          }
+        }
+      ]
+    },
+    {
       "name": "Actuator",
       "item": [
         {
@@ -1529,7 +1748,9 @@
             }
           ],
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/actuator/health"

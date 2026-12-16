@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useCallback, useMemo, useState } from "react";
 import {
   CircleCheck,
   CircleExclamationPoint,
@@ -57,8 +57,22 @@ export function DemoDataPanel({ canReset }: DemoDataPanelProps) {
     generateAndImportDemandCsvAction,
     INITIAL_GENERATE_STATE,
   );
+  const submitReset = useCallback(
+    async (previousState: DemoResetState, formData: FormData) => {
+      const result = await resetDemoDataAction(previousState, formData);
+      if (result.status !== "idle") {
+        // React resets the form after a form action completes. Clear the
+        // controlled checkboxes too so the destructive button locks again
+        // until the user re-confirms the next reset.
+        setConfirmReset(false);
+        setLoadSample(false);
+      }
+      return result;
+    },
+    [],
+  );
   const [resetState, resetAction, resetPending] = useActionState(
-    resetDemoDataAction,
+    submitReset,
     INITIAL_RESET_STATE,
   );
 
@@ -92,7 +106,8 @@ export function DemoDataPanel({ canReset }: DemoDataPanelProps) {
     document.body.appendChild(link);
     link.click();
     link.remove();
-    URL.revokeObjectURL(url);
+    // Revoking in the same task can cancel the blob download in some browsers.
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setDownloadedFile(generated.filename);
   }
 

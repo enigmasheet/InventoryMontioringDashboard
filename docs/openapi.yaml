@@ -37,6 +37,8 @@ tags:
     description: Asynchronous CSV report jobs and downloads
   - name: Forecast
     description: SKU demand history CSV import and on-request demand forecasting
+  - name: Admin
+    description: Demo workspace reset (administrator role only)
   - name: Actuator
     description: Health probe
 security:
@@ -783,6 +785,50 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
+  /api/admin/reset:
+    post:
+      tags: [Admin]
+      summary: Reset the demo workspace to its initial state
+      description: |
+        Administrator-only maintenance endpoint used by the `/forecast` page's
+        Demo data and reset panel. In one transaction it deletes all demand
+        history, notifications, report jobs, stock movements, products,
+        suppliers, and categories, and restarts their identity sequences at 1.
+        User accounts and Flyway schema history are preserved, so the current
+        administrator session stays valid. Rejects the request with `409` while
+        any report job is `PENDING` or `PROCESSING` so background workers never
+        write into truncated tables. The request has no body.
+      responses:
+        '200':
+          description: Row counts removed by the reset and the number of user accounts kept.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResetSummaryResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: The authenticated user does not have the `ADMIN` role.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                title: Forbidden
+                status: 403
+                detail: You do not have permission to perform this action
+                instance: /api/admin/reset
+        '409':
+          description: A report job is still pending or processing; wait for it to finish and retry.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                title: Reset unavailable
+                status: 409
+                detail: Report generation is in progress. Wait for active reports to finish and try again.
+                instance: /api/admin/reset
   /actuator/info:
     get:
       tags: [Actuator]
@@ -1610,6 +1656,44 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ImportedProductSummary'
+    ResetSummaryResponse:
+      type: object
+      description: Row counts removed by `POST /api/admin/reset` and accounts kept.
+      required:
+        - demandHistoryDeleted
+        - notificationsDeleted
+        - reportJobsDeleted
+        - stockMovementsDeleted
+        - productsDeleted
+        - suppliersDeleted
+        - categoriesDeleted
+        - usersPreserved
+      properties:
+        demandHistoryDeleted:
+          type: integer
+          format: int64
+        notificationsDeleted:
+          type: integer
+          format: int64
+        reportJobsDeleted:
+          type: integer
+          format: int64
+        stockMovementsDeleted:
+          type: integer
+          format: int64
+        productsDeleted:
+          type: integer
+          format: int64
+        suppliersDeleted:
+          type: integer
+          format: int64
+        categoriesDeleted:
+          type: integer
+          format: int64
+        usersPreserved:
+          type: integer
+          format: int64
+          description: User accounts kept by the reset (the administrator login remains usable).
     Health:
       type: object
       required: [status]

@@ -125,6 +125,8 @@ describe("importDemandCsvAction", () => {
     expect(sessionToken).toHaveBeenCalledTimes(1);
     expect(uploadCsv).toHaveBeenCalledWith(file, "jwt-token");
     expect(revalidate).toHaveBeenCalledWith("/forecast");
+    expect(revalidate).toHaveBeenCalledWith("/forecast/import");
+    expect(revalidate).toHaveBeenCalledWith("/dashboard");
     expect(result).toMatchObject({
       status: "success",
       message:

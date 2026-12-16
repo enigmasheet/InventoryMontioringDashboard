@@ -58,6 +58,8 @@ const RESET_SUMMARY: ResetSummaryResponse = {
 
 const WORKSPACE_PATHS = [
   "/forecast",
+  "/forecast/import",
+  "/forecast/generate",
   "/dashboard",
   "/products",
   "/categories",
@@ -143,6 +145,8 @@ describe("generateAndImportDemandCsvAction", () => {
       "jwt-token",
     );
     expect(revalidate).toHaveBeenCalledWith("/forecast");
+    expect(revalidate).toHaveBeenCalledWith("/forecast/generate");
+    expect(revalidate).toHaveBeenCalledWith("/dashboard");
     expect(result).toMatchObject({
       status: "success",
       message:

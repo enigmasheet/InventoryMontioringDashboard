@@ -13,8 +13,9 @@ export function resolveApiUrl(
   nodeEnv: string | undefined = process.env.NODE_ENV,
 ): string {
   const value = raw?.trim();
-  if (!value && nodeEnv === "production") {
-    throw new Error("API_URL is required in production.");
+  const allowLocalFallback = nodeEnv === "development" || nodeEnv === "test";
+  if (!value && !allowLocalFallback) {
+    throw new Error("API_URL is required outside development and test.");
   }
 
   let parsed: URL;

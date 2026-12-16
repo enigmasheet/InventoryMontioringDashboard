@@ -94,6 +94,9 @@ jobs:
       - name: Unit tests
         run: npm test -- --ci
 
+      - name: Validate API and docs
+        run: npm run verify:docs
+
       - name: Production build
         env:
           NEXT_TELEMETRY_DISABLED: "1"

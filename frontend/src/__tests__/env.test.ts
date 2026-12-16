@@ -1,6 +1,6 @@
 /** @jest-environment node */
 
-import { resolveApiUrl } from "@/lib/env";
+import { getApiUrl, resolveApiUrl } from "@/lib/env";
 
 describe("resolveApiUrl", () => {
   it("falls back to localhost only in development and test", () => {
@@ -34,5 +34,30 @@ describe("resolveApiUrl", () => {
     expect(() => resolveApiUrl("javascript:alert(1)", "production")).toThrow(
       "API_URL must use the http or https protocol.",
     );
+  });
+});
+
+describe("getApiUrl", () => {
+  const originalApiUrl = process.env.API_URL;
+
+  afterEach(() => {
+    if (originalApiUrl === undefined) {
+      delete process.env.API_URL;
+    } else {
+      process.env.API_URL = originalApiUrl;
+    }
+  });
+
+  it("reads API_URL lazily on each call instead of at module load", () => {
+    process.env.API_URL = "https://first.example/";
+    expect(getApiUrl()).toBe("https://first.example");
+
+    process.env.API_URL = "https://second.example/inventory/";
+    expect(getApiUrl()).toBe("https://second.example/inventory");
+  });
+
+  it("falls back to localhost when API_URL is unset in test", () => {
+    delete process.env.API_URL;
+    expect(getApiUrl()).toBe("http://localhost:8080");
   });
 });

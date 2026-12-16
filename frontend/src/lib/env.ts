@@ -32,6 +32,10 @@ export function resolveApiUrl(
 
 /**
  * The browser never talks to Spring Boot directly. All API calls happen on the
- * Next.js server, which keeps the JWT in an httpOnly cookie.
+ * Next.js server, which keeps the JWT in an httpOnly cookie. Resolve the URL
+ * lazily so production builds do not require runtime configuration at import
+ * time; a missing or invalid URL still fails fast on the first server request.
  */
-export const API_URL = resolveApiUrl(process.env.API_URL);
+export function getApiUrl(): string {
+  return resolveApiUrl(process.env.API_URL);
+}

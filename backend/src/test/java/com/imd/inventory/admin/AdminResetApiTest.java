@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.UUID;
 
 import com.imd.inventory.user.User;
@@ -144,6 +145,22 @@ class AdminResetApiTest {
 				.andExpect(jsonPath("$.reportJobsDeleted").value(0))
 				.andExpect(jsonPath("$.stockMovementsDeleted").value(0))
 				.andExpect(jsonPath("$.usersPreserved").value(usersBefore));
+	}
+
+	@Test
+	void resetCoversEveryBusinessTableInTheSchema() {
+		List<String> schemaTables = jdbcTemplate.queryForList("""
+				select table_name
+				from information_schema.tables
+				where table_schema = current_schema()
+				  and table_type = 'BASE TABLE'
+				  and table_name not in ('users', 'flyway_schema_history')
+				order by table_name
+				""", String.class);
+
+		assertThat(schemaTables)
+				.containsExactlyInAnyOrderElementsOf(DemoResetService.resetTables())
+				.doesNotContain("users", "flyway_schema_history");
 	}
 
 	@Test

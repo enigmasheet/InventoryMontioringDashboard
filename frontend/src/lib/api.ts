@@ -1,6 +1,6 @@
 import "server-only";
 
-import { API_URL } from "@/lib/env";
+import { getApiUrl } from "@/lib/env";
 import type { ProblemDetail } from "@/lib/api-types";
 
 export class ApiError extends Error {
@@ -45,8 +45,9 @@ interface StreamOptions {
 }
 
 async function send(path: string, init: RequestInit): Promise<Response> {
+  const baseUrl = getApiUrl();
   try {
-    return await fetch(`${API_URL}${path}`, init);
+    return await fetch(`${baseUrl}${path}`, init);
   } catch (error) {
     throw new ApiUnavailableError("The inventory API is unavailable", { cause: error });
   }

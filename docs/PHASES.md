@@ -20,10 +20,17 @@ Status values: `Pending`, `In progress`, `Done`, `Blocked`.
 | 13 | Documentation and demo | README, ER/use-case diagrams, Postman collection, screenshots, optional deployment | Done |
 | 14 | Demand CSV import and forecasting | Validated atomic CSV import (`POST /api/forecast/import`), seasonal+trend and moving-average forecasts (`GET /api/forecast`), Flyway `V3`, `/forecast` UI with chart and table, tests and docs | Done |
 | 14 (extension) | Demo data controls | Deterministic CSV generator + local download, one-click generate & import, admin-only workspace reset (`POST /api/admin/reset`) with optional sample reload, tests and docs | Done |
+| 15 | Forecast views, dashboard card, frontend hardening | Split `/forecast`, `/forecast/import`, `/forecast/generate`; granularity (`WEEKLY`/`MONTHLY`/`QUARTERLY`/`YEARLY`) via API + URL; holdout backtest MAE/MAPE; forecast CSV export, insights, methodology card, history-window filter; dashboard forecast overview card; runtime API guards, shared `apiStream`, validated `API_URL`, CSS variable chart colors | Done |
 
 ## Current focus
 
-All phases complete (Phases 0–14). Phase 14 (demand CSV import and
+All phases complete (Phases 0–15). Phase 15 splits forecasting into a forecast-only
+explorer (`/forecast`) plus focused `/forecast/import` and `/forecast/generate`
+pages, adds time granularity (`WEEKLY`, `MONTHLY`, `QUARTERLY`, `YEARLY`) and
+historical holdout backtest accuracy to `GET /api/forecast`, and adds a compact
+forecast overview card to `/dashboard`.
+
+Phase 14 (demand CSV import and
 forecasting) is complete: Flyway `V3__demand_forecast.sql`, validated
 all-or-nothing CSV import with row-level errors, on-request forecasts using
 seasonal decomposition + linear trend (or recent 6-month moving average for
@@ -311,3 +318,26 @@ report job is active, optional post-reset sample reload).
   12-month generate & import (108 rows, Jan–Dec 2026), reset confirmation gating,
   and admin reset (deleted 9 products, 3 categories, 7 suppliers, 108 demand rows;
   preserved the admin user) leaving the workspace empty for demos.
+- 2026-12-16 — Phase 15 completed. Split the forecast UI into `/forecast`
+  (forecast-only explorer with URL-preserved granularity links, history-window
+  display filter, quick insights, methodology/limitations card, backtest columns,
+  and client-side forecast CSV export), `/forecast/import` (CSV upload with the
+  sample download), and `/forecast/generate` (deterministic CSV generator and
+  admin reset). Added a compact dashboard `ForecastOverviewCard` showing SKU
+  count, total forecast demand, and the top three SKUs with empty and
+  unavailable fallbacks. Backend adds additive `granularity`
+  (`WEEKLY|MONTHLY|QUARTERLY|YEARLY`, default `MONTHLY`) and per-SKU holdout
+  backtest fields (`backtestMae`, nullable `backtestMape`, `backtestHoldoutMonths`)
+  to `GET /api/forecast` via `ForecastGranularity` and `ForecastAggregator`
+  (weekly is a derived day-weighted allocation into Monday-start ISO weeks;
+  quarterly/yearly sum calendar months; totals preserved; no migration).
+  Frontend hardening adds runtime guards for untrusted API payloads and problem
+  responses, shared `apiStream` for report downloads, lazily validated `API_URL`
+  (`lib/env.ts`, resolved per server request so production builds need no
+  runtime environment), and CSS-variable chart colors in light/dark themes.
+  Updated OpenAPI (22 paths / 33 operations / 49 refs), Postman collection (11
+  folders / 59 requests), README, and this phase tracker. Added
+  `scripts/verify-docs.mjs` (`npm run verify:docs`) to catch OpenAPI/controller
+  and Postman drift; CI and `run.ps1 test` run it automatically. Verification:
+  146 backend tests, 23 frontend suites / 151 tests, production build (including
+  without `.env.local` or `API_URL`), and documentation checks pass.

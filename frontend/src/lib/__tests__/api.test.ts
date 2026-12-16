@@ -2,7 +2,7 @@
 
 import { ApiError, ApiUnavailableError, apiRequest } from "@/lib/api";
 
-jest.mock("@/lib/env", () => ({ API_URL: "https://api.test" }));
+jest.mock("@/lib/env", () => ({ getApiUrl: () => "https://api.test" }));
 
 const fetchMock = jest.fn();
 

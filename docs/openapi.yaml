@@ -698,18 +698,35 @@ paths:
         decomposition (12 monthly indices) plus linear trend regression; shorter
         series (12-23 months) fall back to a recent 6-month moving average.
         Returns an empty `products` list when no demand history has been imported.
+
+        The response can be aggregated into reporting periods with `granularity`:
+        `MONTHLY` (default) is the native forecast period; `QUARTERLY` and `YEARLY`
+        sum calendar months; `WEEKLY` is a derived day-weighted allocation of each
+        month's history and forecast into Monday-start ISO weeks using largest-
+        remainder rounding (weekly rows are never stored).
+
+        Each SKU also includes a holdout backtest: up to the last 3 history months
+        are held out, the same model is trained on the earlier months, and its
+        predictions are compared with the held-out actual demand (`backtestMae` in
+        units and `backtestMape` in percent, or null when held-out actuals are all
+        zero). This is a historical check, not a guarantee of future accuracy.
       parameters:
         - name: months
           in: query
-          description: Number of future months to forecast (1-24).
+          description: Number of future months to forecast (1-24), reported in the requested granularity.
           schema:
             type: integer
             minimum: 1
             maximum: 24
             default: 12
+        - name: granularity
+          in: query
+          description: Reporting period for history and forecast points (case-insensitive).
+          schema:
+            $ref: '#/components/schemas/ForecastGranularity'
       responses:
         '200':
-          description: Forecast history and future monthly demand per SKU, ordered by SKU.
+          description: Forecast history and future demand per SKU aggregated to the requested granularity, ordered by SKU.
           content:
             application/json:
               schema:
@@ -790,8 +807,8 @@ paths:
       tags: [Admin]
       summary: Reset the demo workspace to its initial state
       description: |
-        Administrator-only maintenance endpoint used by the `/forecast` page's
-        Demo data and reset panel. In one transaction it deletes all demand
+        Administrator-only maintenance endpoint used by the `/forecast/generate`
+        page's Demo reset panel. In one transaction it deletes all demand
         history, notifications, report jobs, stock movements, products,
         suppliers, and categories, and restarts their identity sequences at 1.
         User accounts and Flyway schema history are preserved, so the current
@@ -1497,6 +1514,14 @@ components:
       description: |
         `SEASONAL_TREND` for series with at least 24 monthly observations;
         `MOVING_AVERAGE` (recent 6-month mean) for 12-23 month series.
+    ForecastGranularity:
+      type: string
+      enum: [WEEKLY, MONTHLY, QUARTERLY, YEARLY]
+      default: MONTHLY
+      description: |
+        Reporting aggregation for history and forecast points. `WEEKLY` rows are a
+        derived day-weighted allocation into Monday-start ISO weeks; `QUARTERLY`
+        and `YEARLY` sum calendar months.
     DemandHistoryPoint:
       type: object
       required: [period, demandQuantity]
@@ -1504,6 +1529,9 @@ components:
         period:
           type: string
           format: date
+          description: |
+            Period start date: first of the month for `MONTHLY`, quarter start for
+            `QUARTERLY`, January 1 for `YEARLY`, or a Monday for `WEEKLY`.
           example: '2024-01-01'
         demandQuantity:
           type: integer
@@ -1515,6 +1543,9 @@ components:
         period:
           type: string
           format: date
+          description: |
+            Period start date: first of the forecast month for `MONTHLY`, quarter
+            start for `QUARTERLY`, January 1 for `YEARLY`, or a Monday for `WEEKLY`.
           example: '2027-01-01'
         forecastQuantity:
           type: integer
@@ -1534,6 +1565,9 @@ components:
         - historyStart
         - historyEnd
         - forecastTotal
+        - backtestMae
+        - backtestMape
+        - backtestHoldoutMonths
         - history
         - forecast
       properties:
@@ -1559,31 +1593,53 @@ components:
           $ref: '#/components/schemas/ForecastModel'
         historyMonths:
           type: integer
+          description: Number of stored monthly history observations (granularity-independent).
         historyStart:
           type: string
           format: date
+          description: First stored monthly history period.
         historyEnd:
           type: string
           format: date
+          description: Last stored monthly history period.
         forecastTotal:
           type: integer
           format: int64
-          description: Sum of forecast demand across the requested horizon.
+          description: Sum of forecast demand across the requested horizon, unchanged by aggregation.
+        backtestMae:
+          type: number
+          example: 18.4
+          description: Mean absolute error over the holdout backtest, in demand units.
+        backtestMape:
+          type: number
+          nullable: true
+          example: 4.21
+          description: Mean absolute percentage error over the holdout, or null when held-out actuals are all zero.
+        backtestHoldoutMonths:
+          type: integer
+          minimum: 0
+          maximum: 3
+          example: 3
+          description: Number of most-recent history months held out for the backtest.
         history:
           type: array
+          description: Stored demand history aggregated to the requested granularity.
           items:
             $ref: '#/components/schemas/DemandHistoryPoint'
         forecast:
           type: array
+          description: Forecast demand aggregated to the requested granularity; totals match `forecastTotal`.
           items:
             $ref: '#/components/schemas/DemandForecastPoint'
     DemandForecastResponse:
       type: object
-      required: [forecastMonths, products]
+      required: [forecastMonths, granularity, products]
       properties:
         forecastMonths:
           type: integer
           example: 12
+        granularity:
+          $ref: '#/components/schemas/ForecastGranularity'
         products:
           type: array
           items:

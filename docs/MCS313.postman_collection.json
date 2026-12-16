@@ -1433,6 +1433,30 @@
             "header": [],
             "url": "{{baseUrl}}/actuator/health"
           }
+        },
+        {
+          "name": "Info (authenticated)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK empty info object', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(Object.keys(body)).to.have.lengthOf(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/actuator/info",
+            "description": "Authenticated; the application exposes no build or environment details."
+          }
         }
       ]
     }

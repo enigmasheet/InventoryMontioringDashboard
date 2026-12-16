@@ -684,6 +684,21 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
+  /actuator/info:
+    get:
+      tags: [Actuator]
+      summary: Authenticated info endpoint
+      description: Requires a bearer token and returns only an empty JSON object (no build or environment details).
+      responses:
+        '200':
+          description: Empty info document.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /actuator/health:
     get:
       tags: [Actuator]

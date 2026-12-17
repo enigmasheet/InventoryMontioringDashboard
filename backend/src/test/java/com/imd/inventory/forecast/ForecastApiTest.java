@@ -487,6 +487,126 @@ class ForecastApiTest {
 				.contains("WEEKLY, MONTHLY, QUARTERLY, or YEARLY");
 	}
 
+	@Test
+	void importSeedsStockLedgerAndPopulatesAnalyticsForNewProducts() throws Exception {
+		String suffix = UUID.randomUUID().toString().substring(0, 8);
+		String healthySku = "SEED-A-" + suffix;
+		String dormantSku = "SEED-B-" + suffix;
+		String outSku = "SEED-C-" + suffix;
+		String category = "Seed Cat " + suffix;
+		LocalDate start = LocalDate.now(ZoneOffset.UTC).withDayOfMonth(1).minusMonths(11);
+		String csv = stockCsv(healthySku, "Healthy Seed", category, "2.00", "10", start,
+				i -> i == 0 ? 60 : 10, i -> 10)
+				+ stockCsv(dormantSku, "Dormant Seed", category, "5.00", "10", start,
+						i -> i == 0 ? 30 : 0, i -> 0)
+				+ stockCsv(outSku, "Out Seed", category, "1.00", "5", start, i -> 10, i -> 10);
+
+		mockMvc.perform(authorizedImport(csv))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.productsCreated").value(3))
+				.andExpect(jsonPath("$.stockSkusSeeded").value(3))
+				.andExpect(jsonPath("$.stockMovementsCreated").value(49))
+				.andExpect(jsonPath("$.lowStockProducts").value(1))
+				.andExpect(jsonPath("$.outOfStockProducts").value(1));
+
+		assertThat(productRepository.findBySkuIgnoreCase(healthySku).orElseThrow().getQuantityOnHand()).isEqualTo(50);
+		assertThat(productRepository.findBySkuIgnoreCase(dormantSku).orElseThrow().getQuantityOnHand()).isEqualTo(30);
+		assertThat(productRepository.findBySkuIgnoreCase(outSku).orElseThrow().getQuantityOnHand()).isZero();
+
+		assertThat(countStockTransactions(healthySku, "STOCK_IN")).isEqualTo(12);
+		assertThat(countStockTransactions(healthySku, "STOCK_OUT")).isEqualTo(12);
+		assertThat(countStockTransactions(dormantSku, "STOCK_IN")).isEqualTo(1);
+		assertThat(countStockTransactions(dormantSku, "STOCK_OUT")).isZero();
+		assertThat(countStockTransactions(outSku, "STOCK_OUT")).isEqualTo(12);
+
+		Instant expectedIn = start.atStartOfDay(ZoneOffset.UTC).plus(Duration.ofHours(8)).toInstant();
+		Instant expectedOut = start.plusDays(14).atStartOfDay(ZoneOffset.UTC)
+				.plus(Duration.ofHours(9)).toInstant();
+		assertThat(countStockTransactionsAt(healthySku, Timestamp.from(expectedIn))).isEqualTo(1);
+		assertThat(countStockTransactionsAt(healthySku, Timestamp.from(expectedOut))).isEqualTo(1);
+
+		mockMvc.perform(authorized(get("/api/analytics/inventory").param("window", "30")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.inventory.skuCount").value(3))
+				.andExpect(jsonPath("$.inventory.unitsOnHand").value(80))
+				.andExpect(jsonPath("$.inventory.stockValue").value(250.0))
+				.andExpect(jsonPath("$.inventory.lowStockCount").value(1))
+				.andExpect(jsonPath("$.inventory.outOfStockCount").value(1))
+				.andExpect(jsonPath("$.movement.unitsOut").value(org.hamcrest.Matchers.greaterThanOrEqualTo(20)))
+				.andExpect(jsonPath("$.movement.daysOfCover").doesNotExist())
+				.andExpect(jsonPath("$.abc[0].skuCount").value(2))
+				.andExpect(jsonPath("$.abc[2].skuCount").value(1))
+				.andExpect(jsonPath("$.dormantStock.skuCount").value(1))
+				.andExpect(jsonPath("$.dormantStock.topProducts[0].sku").value(dormantSku))
+				.andExpect(jsonPath("$.topValueProducts[0].sku").value(dormantSku))
+				.andExpect(jsonPath("$.topOutboundProducts[0].sku")
+						.value(org.hamcrest.Matchers.oneOf(healthySku, outSku)))
+				.andExpect(jsonPath("$.categoryConcentration[0].categoryName").value(category));
+	}
+
+	@Test
+	void reimportDoesNotDuplicateStockMovementsAndKeepsExistingStock() throws Exception {
+		String suffix = UUID.randomUUID().toString().substring(0, 8);
+		String legacySku = "SEED-LEGACY-" + suffix;
+		String stockedSku = "SEED-STOCKED-" + suffix;
+		LocalDate start = LocalDate.now(ZoneOffset.UTC).withDayOfMonth(1).minusMonths(11);
+
+		Product legacy = productRepository.saveAndFlush(new Product(legacySku, "Legacy Empty", null,
+				categoryRepository.saveAndFlush(new Category("Seed Legacy " + suffix, null)), null,
+				new BigDecimal("4.00"), 0, 5));
+		Product stocked = productRepository.saveAndFlush(new Product(stockedSku, "Already Stocked", null,
+				categoryRepository.saveAndFlush(new Category("Seed Stocked " + suffix, null)), null,
+				new BigDecimal("4.00"), 7, 5));
+
+		String legacyCsv = stockCsv(legacySku, "Legacy Empty", "Ignored Cat", "99.00", "5", start,
+				i -> i == 0 ? 40 : 10, i -> 10);
+		mockMvc.perform(authorizedImport(legacyCsv))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.productsCreated").value(0))
+				.andExpect(jsonPath("$.stockSkusSeeded").value(1))
+				.andExpect(jsonPath("$.stockMovementsCreated").value(24));
+
+		Product seededLegacy = productRepository.findBySkuIgnoreCase(legacySku).orElseThrow();
+		assertThat(seededLegacy.getId()).isEqualTo(legacy.getId());
+		assertThat(seededLegacy.getName()).isEqualTo("Legacy Empty");
+		assertThat(seededLegacy.getQuantityOnHand()).isEqualTo(30);
+		assertThat(countStockTransactions(legacySku, "STOCK_OUT")).isEqualTo(12);
+
+		mockMvc.perform(authorizedImport(legacyCsv))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.stockSkusSeeded").value(0))
+				.andExpect(jsonPath("$.stockMovementsCreated").value(0))
+				.andExpect(jsonPath("$.monthlyObservations").value(12));
+		assertThat(productRepository.findBySkuIgnoreCase(legacySku).orElseThrow().getQuantityOnHand()).isEqualTo(30);
+		assertThat(countStockTransactions(legacySku, "STOCK_IN")).isEqualTo(12);
+		assertThat(countStockTransactions(legacySku, "STOCK_OUT")).isEqualTo(12);
+
+		String stockedCsv = stockCsv(stockedSku, "Already Stocked", "Ignored Cat", "99.00", "5", start,
+				i -> 50, i -> 10);
+		mockMvc.perform(authorizedImport(stockedCsv))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.stockSkusSeeded").value(0))
+				.andExpect(jsonPath("$.stockMovementsCreated").value(0));
+		Product unchanged = productRepository.findBySkuIgnoreCase(stockedSku).orElseThrow();
+		assertThat(unchanged.getId()).isEqualTo(stocked.getId());
+		assertThat(unchanged.getQuantityOnHand()).isEqualTo(7);
+		assertThat(countStockTransactions(stockedSku, "STOCK_IN")).isZero();
+		assertThat(countStockTransactions(stockedSku, "STOCK_OUT")).isZero();
+	}
+
+	private static String stockCsv(String sku, String name, String category, String unitPrice, String minimumStock,
+			LocalDate start, IntFunction<Integer> stockIn, IntFunction<Integer> stockOut) {
+		StringBuilder csv = new StringBuilder(
+				"sku,date,demand_qty,product_name,category,unit_price,supplier,minimum_stock_level,stock_in_qty,stock_out_qty\n");
+		for (int i = 0; i < 12; i++) {
+			csv.append(sku).append(',').append(start.plusMonths(i)).append(',').append(10 + i).append(',')
+					.append(csvCell(name)).append(',').append(csvCell(category)).append(',').append(unitPrice)
+					.append(",Seed Supplier,").append(minimumStock).append(',').append(stockIn.apply(i)).append(',')
+					.append(stockOut.apply(i)).append('\n');
+		}
+		return csv.toString();
+	}
+
 	private MockMultipartHttpServletRequestBuilder authorizedImport(String csv) {
 		return multipart("/api/forecast/import")
 				.file(csvFile(csv))

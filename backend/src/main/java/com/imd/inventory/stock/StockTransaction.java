@@ -62,6 +62,12 @@ public class StockTransaction {
 
 	public StockTransaction(Product product, StockTransactionType type, int quantity, int previousQuantity,
 			int newQuantity, String note, User performedBy) {
+		this(product, type, quantity, previousQuantity, newQuantity, note, performedBy, null);
+	}
+
+	/** Builds a dated ledger row, used when importing seeded demo inventory history. */
+	public StockTransaction(Product product, StockTransactionType type, int quantity, int previousQuantity,
+			int newQuantity, String note, User performedBy, Instant createdAt) {
 		this.product = product;
 		this.type = type;
 		this.quantity = quantity;
@@ -69,6 +75,7 @@ public class StockTransaction {
 		this.newQuantity = newQuantity;
 		this.note = note;
 		this.performedBy = performedBy;
+		this.createdAt = createdAt;
 	}
 
 	@PrePersist

@@ -33,16 +33,21 @@ final class DemandCsvParser {
 			.withResolverStyle(ResolverStyle.STRICT);
 
 	private static final Set<String> KNOWN_COLUMNS = Set.of("sku", "date", "demand_qty", "product_name", "category",
-			"unit_price", "supplier", "minimum_stock_level");
+			"unit_price", "supplier", "minimum_stock_level", "stock_in_qty", "stock_out_qty");
 
 	private static final List<String> REQUIRED_COLUMNS = List.of("sku", "date", "demand_qty");
 
 	private DemandCsvParser() {
 	}
 
+	/** One month's demo inventory seed applied when a new product is created. */
+	record StockSeed(int stockIn, int stockOut) {
+	}
+
 	/** One SKU's validated, month-aggregated history plus optional metadata. */
 	record ParsedProductDemand(String sku, String productName, String categoryName, String supplierName,
-			BigDecimal unitPrice, Integer minimumStockLevel, SortedMap<LocalDate, Integer> monthlyDemand) {
+			BigDecimal unitPrice, Integer minimumStockLevel, SortedMap<LocalDate, Integer> monthlyDemand,
+			SortedMap<LocalDate, StockSeed> stockMovements) {
 	}
 
 	record ParsedImport(List<ParsedProductDemand> products) {
@@ -102,8 +107,15 @@ final class DemandCsvParser {
 			for (Map.Entry<LocalDate, Long> entry : state.monthly.entrySet()) {
 				monthly.put(entry.getKey(), entry.getValue().intValue());
 			}
+			TreeMap<LocalDate, StockSeed> stockMovements = new TreeMap<>();
+			for (Map.Entry<LocalDate, StockTotals> entry : state.stockMovements.entrySet()) {
+				StockTotals totals = entry.getValue();
+				if (totals.stockIn > 0 || totals.stockOut > 0) {
+					stockMovements.put(entry.getKey(), new StockSeed((int) totals.stockIn, (int) totals.stockOut));
+				}
+			}
 			products.add(new ParsedProductDemand(state.sku, state.productName, state.categoryName, state.supplierName,
-					state.unitPrice, state.minimumStockLevel, monthly));
+					state.unitPrice, state.minimumStockLevel, monthly, stockMovements));
 		}
 		return new ParsedImport(List.copyOf(products));
 	}
@@ -192,6 +204,24 @@ final class DemandCsvParser {
 			}
 		}
 
+		Integer stockIn = null;
+		String rawStockIn = cell(cells, columns, "stock_in_qty");
+		if (!rawStockIn.isEmpty()) {
+			stockIn = parseNonNegativeInt(rawStockIn);
+			if (stockIn == null) {
+				issues.add("stock_in_qty must be a whole number greater than or equal to 0");
+			}
+		}
+
+		Integer stockOut = null;
+		String rawStockOut = cell(cells, columns, "stock_out_qty");
+		if (!rawStockOut.isEmpty()) {
+			stockOut = parseNonNegativeInt(rawStockOut);
+			if (stockOut == null) {
+				issues.add("stock_out_qty must be a whole number greater than or equal to 0");
+			}
+		}
+
 		if (!issues.isEmpty()) {
 			addError(errors, "line " + row.lineNumber(), String.join("; ", issues));
 			return;
@@ -247,6 +277,15 @@ final class DemandCsvParser {
 		}
 
 		state.monthly.merge(month, demand.longValue(), Long::sum);
+		if (stockIn != null || stockOut != null) {
+			StockTotals totals = state.stockMovements.computeIfAbsent(month, ignored -> new StockTotals());
+			if (stockIn != null) {
+				totals.stockIn += stockIn.longValue();
+			}
+			if (stockOut != null) {
+				totals.stockOut += stockOut.longValue();
+			}
+		}
 	}
 
 	private static void validateSeries(SkuState state, Map<String, String> errors) {
@@ -269,6 +308,32 @@ final class DemandCsvParser {
 			if (entry.getValue() > Integer.MAX_VALUE) {
 				addError(errors, key,
 						"Total demand_qty for " + entry.getKey() + " exceeds " + Integer.MAX_VALUE);
+			}
+		}
+		validateStockSeed(state, key, errors);
+	}
+
+	private static void validateStockSeed(SkuState state, String key, Map<String, String> errors) {
+		if (state.stockMovements.isEmpty()) {
+			return;
+		}
+		long balance = 0;
+		for (Map.Entry<LocalDate, StockTotals> entry : state.stockMovements.entrySet()) {
+			StockTotals totals = entry.getValue();
+			if (totals.stockIn > Integer.MAX_VALUE || totals.stockOut > Integer.MAX_VALUE) {
+				addError(errors, key, "Monthly stock movement for " + entry.getKey() + " exceeds "
+						+ Integer.MAX_VALUE);
+				return;
+			}
+			balance += totals.stockIn;
+			if (balance > Integer.MAX_VALUE) {
+				addError(errors, key, "Stock balance for " + entry.getKey() + " exceeds " + Integer.MAX_VALUE);
+				return;
+			}
+			balance -= totals.stockOut;
+			if (balance < 0) {
+				addError(errors, key, "stock_out_qty exceeds available stock for " + entry.getKey());
+				return;
 			}
 		}
 	}
@@ -330,8 +395,17 @@ final class DemandCsvParser {
 
 		private final TreeMap<LocalDate, Long> monthly = new TreeMap<>();
 
+		private final TreeMap<LocalDate, StockTotals> stockMovements = new TreeMap<>();
+
 		private SkuState(String sku) {
 			this.sku = sku;
 		}
+	}
+
+	private static final class StockTotals {
+
+		private long stockIn;
+
+		private long stockOut;
 	}
 }

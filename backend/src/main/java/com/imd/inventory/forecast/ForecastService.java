@@ -6,7 +6,10 @@ import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -19,8 +22,12 @@ import java.util.Set;
 import com.imd.inventory.category.Category;
 import com.imd.inventory.category.CategoryRepository;
 import com.imd.inventory.common.web.BusinessValidationException;
+import com.imd.inventory.notification.AlertNotificationWriter;
 import com.imd.inventory.product.Product;
 import com.imd.inventory.product.ProductRepository;
+import com.imd.inventory.stock.StockTransaction;
+import com.imd.inventory.stock.StockTransactionRepository;
+import com.imd.inventory.stock.StockTransactionType;
 import com.imd.inventory.supplier.Supplier;
 import com.imd.inventory.supplier.SupplierRepository;
 
@@ -37,6 +44,8 @@ public class ForecastService {
 
 	static final int BACKTEST_HOLDOUT_MONTHS = 3;
 
+	private static final String STOCK_SEED_NOTE = "Seeded from demo demand CSV";
+
 	private final DemandHistoryRepository demandHistoryRepository;
 
 	private final ProductRepository productRepository;
@@ -45,19 +54,30 @@ public class ForecastService {
 
 	private final SupplierRepository supplierRepository;
 
+	private final StockTransactionRepository stockTransactionRepository;
+
+	private final AlertNotificationWriter alertNotificationWriter;
+
 	public ForecastService(DemandHistoryRepository demandHistoryRepository, ProductRepository productRepository,
-			CategoryRepository categoryRepository, SupplierRepository supplierRepository) {
+			CategoryRepository categoryRepository, SupplierRepository supplierRepository,
+			StockTransactionRepository stockTransactionRepository, AlertNotificationWriter alertNotificationWriter) {
 		this.demandHistoryRepository = demandHistoryRepository;
 		this.productRepository = productRepository;
 		this.categoryRepository = categoryRepository;
 		this.supplierRepository = supplierRepository;
+		this.stockTransactionRepository = stockTransactionRepository;
+		this.alertNotificationWriter = alertNotificationWriter;
 	}
 
 	/**
 	 * Validates the whole CSV before writing, then replaces the stored monthly
 	 * history for every SKU in the file inside one transaction. Categories,
 	 * suppliers, and products are matched by name/SKU case-insensitively and
-	 * created when missing; existing product details are left unchanged.
+	 * created when missing; existing product details are left unchanged. Optional
+	 * {@code stock_in_qty}/{@code stock_out_qty} columns seed a backdated stock
+	 * ledger for SKUs whose product is new, or exists with zero stock and no
+	 * ledger rows, so re-importing never overwrites real stock or duplicates
+	 * movements.
 	 */
 	@Transactional(noRollbackFor = CsvImportException.class)
 	public ImportSummaryResponse importCsv(MultipartFile file) {
@@ -81,9 +101,14 @@ public class ForecastService {
 		int productsCreated = 0;
 		int categoriesCreated = 0;
 		int suppliersCreated = 0;
+		int stockSkusSeeded = 0;
+		int lowStockProducts = 0;
+		int outOfStockProducts = 0;
 		List<Long> importedProductIds = new ArrayList<>();
 		List<DemandHistory> histories = new ArrayList<>();
 		List<ImportedProductSummary> productSummaries = new ArrayList<>();
+		List<StockTransaction> seededStockTransactions = new ArrayList<>();
+		List<Long> seededStockProductIds = new ArrayList<>();
 		LocalDate firstPeriod = null;
 		LocalDate lastPeriod = null;
 
@@ -137,6 +162,21 @@ public class ForecastService {
 				supplier = product.getSupplier();
 			}
 
+			boolean seedableStock = !demand.stockMovements().isEmpty()
+					&& (created || (product.getQuantityOnHand() == 0
+							&& !stockTransactionRepository.existsByProductId(product.getId())));
+			if (seedableStock) {
+				int closingStock = seedStock(product, demand.stockMovements(), seededStockTransactions);
+				stockSkusSeeded++;
+				seededStockProductIds.add(product.getId());
+				if (closingStock <= product.getMinimumStockLevel()) {
+					lowStockProducts++;
+				}
+				if (closingStock == 0) {
+					outOfStockProducts++;
+				}
+			}
+
 			LocalDate productStart = null;
 			LocalDate productEnd = null;
 			long totalDemand = 0;
@@ -166,9 +206,45 @@ public class ForecastService {
 		demandHistoryRepository.flush();
 		demandHistoryRepository.saveAll(histories);
 		demandHistoryRepository.flush();
+		if (!seededStockTransactions.isEmpty()) {
+			stockTransactionRepository.saveAllAndFlush(seededStockTransactions);
+			for (Long productId : seededStockProductIds) {
+				alertNotificationWriter.sync(productId);
+			}
+		}
 
 		return new ImportSummaryResponse(parsed.products().size(), productsCreated, categoriesCreated,
-				suppliersCreated, histories.size(), firstPeriod, lastPeriod, List.copyOf(productSummaries));
+				suppliersCreated, histories.size(), firstPeriod, lastPeriod, List.copyOf(productSummaries),
+				stockSkusSeeded, seededStockTransactions.size(), lowStockProducts, outOfStockProducts);
+	}
+
+	private static int seedStock(Product product, Map<LocalDate, DemandCsvParser.StockSeed> stockMovements,
+			List<StockTransaction> transactions) {
+		int current = 0;
+		for (Map.Entry<LocalDate, DemandCsvParser.StockSeed> entry : stockMovements.entrySet()) {
+			Instant periodStart = entry.getKey().atStartOfDay(ZoneOffset.UTC).toInstant();
+			DemandCsvParser.StockSeed seed = entry.getValue();
+			if (seed.stockIn() > 0) {
+				int next = current + seed.stockIn();
+				transactions.add(new StockTransaction(product, StockTransactionType.STOCK_IN, seed.stockIn(), current,
+						next, STOCK_SEED_NOTE, null, periodStart.plus(Duration.ofHours(8))));
+				current = next;
+			}
+			if (seed.stockOut() > 0) {
+				int next = current - seed.stockOut();
+				if (next < 0) {
+					throw new IllegalStateException("Validated stock seed would make stock negative for "
+							+ product.getSku());
+				}
+				// Mid-month outbound keeps every 30-day analytics window populated
+				// regardless of which day of the month the demo is generated.
+				transactions.add(new StockTransaction(product, StockTransactionType.STOCK_OUT, seed.stockOut(), current,
+						next, STOCK_SEED_NOTE, null, periodStart.plus(Duration.ofDays(14)).plus(Duration.ofHours(9))));
+				current = next;
+			}
+		}
+		product.setQuantityOnHand(current);
+		return current;
 	}
 
 	@Transactional(readOnly = true)

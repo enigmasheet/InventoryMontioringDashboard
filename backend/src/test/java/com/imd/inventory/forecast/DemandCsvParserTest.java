@@ -231,6 +231,67 @@ class DemandCsvParserTest {
 		assertThat(parsed.products().get(0).monthlyDemand()).hasSize(12);
 	}
 
+	@Test
+	void parsesOptionalStockSeedColumnsAndAggregatesDailyRows() {
+		StringBuilder csv = new StringBuilder("sku,date,demand_qty,stock_in_qty,stock_out_qty\n");
+		csv.append("SKU-1,2023-01-01,10,15,5\n");
+		csv.append("SKU-1,2023-01-15,10,25,5\n");
+		for (int i = 1; i < 12; i++) {
+			csv.append("SKU-1,").append(START.plusMonths(i)).append(",10,30,20\n");
+		}
+
+		DemandCsvParser.ParsedImport parsed = DemandCsvParser.parse(csv.toString());
+
+		Map<LocalDate, DemandCsvParser.StockSeed> movements = parsed.products().get(0).stockMovements();
+		assertThat(movements).hasSize(12);
+		assertThat(movements.get(LocalDate.of(2023, 1, 1))).isEqualTo(new DemandCsvParser.StockSeed(40, 10));
+		assertThat(movements.get(LocalDate.of(2023, 2, 1))).isEqualTo(new DemandCsvParser.StockSeed(30, 20));
+	}
+
+	@Test
+	void keepsStockMovementsEmptyWhenStockColumnsAreOmittedOrZero() {
+		DemandCsvParser.ParsedImport omitted = DemandCsvParser.parse(monthlyCsv(12, i -> 10));
+		assertThat(omitted.products().get(0).stockMovements()).isEmpty();
+
+		StringBuilder zeroCsv = new StringBuilder("sku,date,demand_qty,stock_in_qty,stock_out_qty\n");
+		for (int i = 0; i < 12; i++) {
+			zeroCsv.append("SKU-1,").append(START.plusMonths(i)).append(",10,0,0\n");
+		}
+		DemandCsvParser.ParsedImport zero = DemandCsvParser.parse(zeroCsv.toString());
+		assertThat(zero.products().get(0).stockMovements()).isEmpty();
+	}
+
+	@Test
+	void rejectsInvalidStockColumnValues() {
+		String csv = """
+				sku,date,demand_qty,stock_in_qty,stock_out_qty
+				SKU-1,2023-01-01,10,-5,1.5
+				""";
+
+		assertThatThrownBy(() -> DemandCsvParser.parse(csv))
+				.isInstanceOfSatisfying(CsvImportException.class, ex -> {
+					assertThat(ex.getErrors().get("line 2"))
+							.contains("stock_in_qty must be a whole number greater than or equal to 0")
+							.contains("stock_out_qty must be a whole number greater than or equal to 0");
+				});
+	}
+
+	@Test
+	void rejectsStockOutThatExceedsAvailableStock() {
+		StringBuilder csv = new StringBuilder("sku,date,demand_qty,stock_in_qty,stock_out_qty\n");
+		csv.append("SKU-1,2023-01-01,10,10,5\n");
+		csv.append("SKU-1,2023-02-01,10,0,10\n");
+		for (int i = 2; i < 12; i++) {
+			csv.append("SKU-1,").append(START.plusMonths(i)).append(",10,5,5\n");
+		}
+
+		assertThatThrownBy(() -> DemandCsvParser.parse(csv.toString()))
+				.isInstanceOfSatisfying(CsvImportException.class, ex -> {
+					assertThat(ex.getErrors().get("SKU SKU-1"))
+							.contains("stock_out_qty exceeds available stock for 2023-02-01");
+				});
+	}
+
 	private static String monthlyCsv(int months, IntFunction<Integer> demand) {
 		return monthlyCsv(months, demand, "Product", "Beverages", "Acme", "10.00", "2");
 	}

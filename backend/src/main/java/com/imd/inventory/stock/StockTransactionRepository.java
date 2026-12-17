@@ -29,6 +29,8 @@ public interface StockTransactionRepository extends JpaRepository<StockTransacti
 	Page<StockTransaction> findByProductIdAndTypeOrderByCreatedAtDescIdDesc(Long productId,
 			StockTransactionType type, Pageable pageable);
 
+	boolean existsByProductId(Long productId);
+
 	/** Full ledger in chronological order for the stock movements CSV report. */
 	@Query("""
 			select t from StockTransaction t

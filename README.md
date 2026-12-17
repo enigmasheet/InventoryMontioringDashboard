@@ -350,9 +350,9 @@ uses zero-based `page`, `size` (default 20, max 100; reports default 10), and
 | Suppliers | `GET/POST /api/suppliers`, `GET/PUT/DELETE /api/suppliers/{id}` |
 | Products | `GET/POST /api/products`, `GET/PUT/DELETE /api/products/{id}` |
 | Stock | `GET/POST /api/stock-movements` |
-| Dashboard | `GET /api/dashboard/summary?days=7|14|30|90` (default `14`) |
-| Analytics | `GET /api/analytics/inventory?window=30|90|365` (default `90`) |
-| Notifications | `GET /api/notifications` (`status=UNREAD|READ|RESOLVED`), `GET /api/notifications/unread-count`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all` |
+| Dashboard | `GET /api/dashboard/summary` (`days=7, 14, 30, or 90`; default `14`) |
+| Analytics | `GET /api/analytics/inventory` (`window=30, 90, or 365`; default `90`) |
+| Notifications | `GET /api/notifications` (`status=UNREAD, READ, or RESOLVED`), `GET /api/notifications/unread-count`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all` |
 | Reports | `POST /api/reports` (`202`), `GET /api/reports`, `GET /api/reports/{id}`, `GET /api/reports/{id}/download` |
 | Forecast | `POST /api/forecast/import` (multipart `file`), `GET /api/forecast?months=1..24&granularity=WEEKLY|MONTHLY|QUARTERLY|YEARLY` (defaults 12, `MONTHLY`) |
 | Admin | `POST /api/admin/reset` and `GET /api/admin/monitor/status` (`ADMIN` role only) |

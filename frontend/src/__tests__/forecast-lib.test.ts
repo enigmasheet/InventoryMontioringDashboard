@@ -99,6 +99,10 @@ describe("forecast API helpers", () => {
           periodEnd: "2023-12-01",
         },
       ],
+      stockSkusSeeded: 1,
+      stockMovementsCreated: 24,
+      lowStockProducts: 0,
+      outOfStockProducts: 0,
     };
     fetchMock.mockResolvedValue(jsonResponse(summary));
     const file = new File(["sku,date,demand_qty\n"], "demand.csv", { type: "text/csv" });
@@ -153,6 +157,10 @@ describe("forecast API helpers", () => {
       periodStart: "2022-01-01",
       periodEnd: "2026-12-01",
       products: [],
+      stockSkusSeeded: 9,
+      stockMovementsCreated: 209,
+      lowStockProducts: 3,
+      outOfStockProducts: 1,
     };
     fetchMock.mockResolvedValue(jsonResponse(summary));
 

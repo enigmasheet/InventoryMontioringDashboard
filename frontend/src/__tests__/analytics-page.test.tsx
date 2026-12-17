@@ -13,9 +13,10 @@ jest.mock("@/components/analytics/analytics-charts", () => ({
   AbcValueChart: () => <div data-testid="abc-chart" />,
 }));
 
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { redirect } from "next/navigation";
 
+import { AnalyticsContent } from "@/app/(app)/analytics/analytics-content";
 import AnalyticsPage from "@/app/(app)/analytics/page";
 import { ApiError } from "@/lib/api";
 import type { InventoryAnalytics } from "@/lib/api-types";
@@ -124,12 +125,42 @@ beforeEach(() => {
   }) as never);
 });
 
-describe("AnalyticsPage", () => {
+describe("AnalyticsPage shell", () => {
+  it("renders the static shell immediately with Insights tabs, actions, and a skeleton", async () => {
+    const pendingParams = new Promise<Record<string, string | string[] | undefined>>(() => {});
+    await act(async () => {
+      render(<AnalyticsPage searchParams={pendingParams} />);
+    });
+
+    expect(screen.getByRole("heading", { name: "Inventory health" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Inventory health" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("link", { name: "Demand forecast" })).toHaveAttribute(
+      "href",
+      "/forecast",
+    );
+    expect(screen.getByRole("link", { name: /import csv/i })).toHaveAttribute(
+      "href",
+      "/forecast/import",
+    );
+    expect(screen.getByRole("link", { name: /generate demo data/i })).toHaveAttribute(
+      "href",
+      "/forecast/generate",
+    );
+    expect(screen.getByTestId("analytics-skeleton")).toBeInTheDocument();
+    expect(mockAnalytics).not.toHaveBeenCalled();
+    expect(mockToken).not.toHaveBeenCalled();
+  });
+});
+
+describe("AnalyticsContent", () => {
   it("requests the window from the URL and renders all analytics sections", async () => {
     mockAnalytics.mockResolvedValue(ANALYTICS);
 
     render(
-      await AnalyticsPage({
+      await AnalyticsContent({
         searchParams: Promise.resolve({ window: "365" }),
       }),
     );
@@ -162,7 +193,7 @@ describe("AnalyticsPage", () => {
     });
 
     render(
-      await AnalyticsPage({
+      await AnalyticsContent({
         searchParams: Promise.resolve({ window: "60" }),
       }),
     );
@@ -194,7 +225,7 @@ describe("AnalyticsPage", () => {
     });
 
     render(
-      await AnalyticsPage({
+      await AnalyticsContent({
         searchParams: Promise.resolve({ window: "30" }),
       }),
     );
@@ -204,9 +235,13 @@ describe("AnalyticsPage", () => {
       "href",
       "/products",
     );
-    expect(screen.getByRole("link", { name: "Generate demo data" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Generate sample data" })).toHaveAttribute(
       "href",
       "/forecast/generate",
+    );
+    expect(screen.getByRole("link", { name: "Import a CSV" })).toHaveAttribute(
+      "href",
+      "/forecast/import",
     );
     expect(screen.queryByText("ABC value analysis")).not.toBeInTheDocument();
   });
@@ -215,7 +250,7 @@ describe("AnalyticsPage", () => {
     mockAnalytics.mockRejectedValue(new ApiError(401, "Unauthorized"));
 
     await expect(
-      AnalyticsPage({ searchParams: Promise.resolve({}) }),
+      AnalyticsContent({ searchParams: Promise.resolve({}) }),
     ).rejects.toThrow("NEXT_REDIRECT:/login");
     expect(mockRedirect).toHaveBeenCalledWith("/login");
   });

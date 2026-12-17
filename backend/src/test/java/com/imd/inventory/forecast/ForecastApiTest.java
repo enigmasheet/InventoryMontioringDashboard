@@ -9,7 +9,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -495,11 +499,12 @@ class ForecastApiTest {
 		String outSku = "SEED-C-" + suffix;
 		String category = "Seed Cat " + suffix;
 		LocalDate start = LocalDate.now(ZoneOffset.UTC).withDayOfMonth(1).minusMonths(11);
-		String csv = stockCsv(healthySku, "Healthy Seed", category, "2.00", "10", start,
-				i -> i == 0 ? 60 : 10, i -> 10)
-				+ stockCsv(dormantSku, "Dormant Seed", category, "5.00", "10", start,
+		String csv = STOCK_CSV_HEADER
+				+ stockCsvBody(healthySku, "Healthy Seed", category, "2.00", "10", start,
+						i -> i == 0 ? 60 : 10, i -> 10)
+				+ stockCsvBody(dormantSku, "Dormant Seed", category, "5.00", "10", start,
 						i -> i == 0 ? 30 : 0, i -> 0)
-				+ stockCsv(outSku, "Out Seed", category, "1.00", "5", start, i -> 10, i -> 10);
+				+ stockCsvBody(outSku, "Out Seed", category, "1.00", "5", start, i -> 10, i -> 10);
 
 		mockMvc.perform(authorizedImport(csv))
 				.andExpect(status().isOk())
@@ -533,14 +538,13 @@ class ForecastApiTest {
 				.andExpect(jsonPath("$.inventory.lowStockCount").value(1))
 				.andExpect(jsonPath("$.inventory.outOfStockCount").value(1))
 				.andExpect(jsonPath("$.movement.unitsOut").value(org.hamcrest.Matchers.greaterThanOrEqualTo(20)))
-				.andExpect(jsonPath("$.movement.daysOfCover").doesNotExist())
+				.andExpect(jsonPath("$.movement.daysOfCover").isNumber())
 				.andExpect(jsonPath("$.abc[0].skuCount").value(2))
 				.andExpect(jsonPath("$.abc[2].skuCount").value(1))
 				.andExpect(jsonPath("$.dormantStock.skuCount").value(1))
 				.andExpect(jsonPath("$.dormantStock.topProducts[0].sku").value(dormantSku))
 				.andExpect(jsonPath("$.topValueProducts[0].sku").value(dormantSku))
-				.andExpect(jsonPath("$.topOutboundProducts[0].sku")
-						.value(org.hamcrest.Matchers.oneOf(healthySku, outSku)))
+				.andExpect(jsonPath("$.topOutboundProducts[0].sku").value(healthySku))
 				.andExpect(jsonPath("$.categoryConcentration[0].categoryName").value(category));
 	}
 
@@ -594,10 +598,18 @@ class ForecastApiTest {
 		assertThat(countStockTransactions(stockedSku, "STOCK_OUT")).isZero();
 	}
 
+	private static final String STOCK_CSV_HEADER = "sku,date,demand_qty,product_name,category,unit_price,supplier,"
+			+ "minimum_stock_level,stock_in_qty,stock_out_qty\n";
+
 	private static String stockCsv(String sku, String name, String category, String unitPrice, String minimumStock,
 			LocalDate start, IntFunction<Integer> stockIn, IntFunction<Integer> stockOut) {
-		StringBuilder csv = new StringBuilder(
-				"sku,date,demand_qty,product_name,category,unit_price,supplier,minimum_stock_level,stock_in_qty,stock_out_qty\n");
+		return STOCK_CSV_HEADER + stockCsvBody(sku, name, category, unitPrice, minimumStock, start, stockIn,
+				stockOut);
+	}
+
+	private static String stockCsvBody(String sku, String name, String category, String unitPrice,
+			String minimumStock, LocalDate start, IntFunction<Integer> stockIn, IntFunction<Integer> stockOut) {
+		StringBuilder csv = new StringBuilder();
 		for (int i = 0; i < 12; i++) {
 			csv.append(sku).append(',').append(start.plusMonths(i)).append(',').append(10 + i).append(',')
 					.append(csvCell(name)).append(',').append(csvCell(category)).append(',').append(unitPrice)
@@ -605,6 +617,24 @@ class ForecastApiTest {
 					.append(stockOut.apply(i)).append('\n');
 		}
 		return csv.toString();
+	}
+
+	private long countStockTransactions(String sku, String type) {
+		Long count = jdbcTemplate.queryForObject("""
+				select count(*) from stock_transactions t
+				join products p on p.id = t.product_id
+				where lower(p.sku) = ? and t.type = ?
+				""", Long.class, sku.toLowerCase(), type);
+		return count == null ? 0 : count;
+	}
+
+	private long countStockTransactionsAt(String sku, Timestamp createdAt) {
+		Long count = jdbcTemplate.queryForObject("""
+				select count(*) from stock_transactions t
+				join products p on p.id = t.product_id
+				where lower(p.sku) = ? and t.created_at = ?
+				""", Long.class, sku.toLowerCase(), createdAt);
+		return count == null ? 0 : count;
 	}
 
 	private MockMultipartHttpServletRequestBuilder authorizedImport(String csv) {

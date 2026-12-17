@@ -101,13 +101,15 @@ export async function generateAndImportDemandCsvAction(
   const token = await requireSessionToken();
   try {
     const summary = await importDemandCsvContent(generated.content, generated.filename, token);
-    revalidatePath("/forecast");
-    revalidatePath("/forecast/generate");
-    revalidatePath("/dashboard");
+    revalidateWorkspace();
     const skuLabel = summary.productsImported === 1 ? "SKU" : "SKUs";
+    const stockMessage =
+      summary.stockSkusSeeded > 0
+        ? ` Stock ledger seeded: ${countOf(summary.stockMovementsCreated, "movement")} across ${summary.stockSkusSeeded} ${summary.stockSkusSeeded === 1 ? "SKU" : "SKUs"} (${summary.lowStockProducts} low stock, ${summary.outOfStockProducts} out of stock).`
+        : "";
     return {
       status: "success",
-      message: `Generated and imported ${summary.monthlyObservations} monthly demand observations for ${summary.productsImported} ${skuLabel} (${generated.stats.startMonth} to ${generated.stats.endMonth}). Existing history for those SKUs was replaced.`,
+      message: `Generated and imported ${summary.monthlyObservations} monthly demand observations for ${summary.productsImported} ${skuLabel} (${generated.stats.startMonth} to ${generated.stats.endMonth}). Existing history for those SKUs was replaced.${stockMessage}`,
       summary,
       completedAt: Date.now(),
     };
@@ -220,12 +222,16 @@ export async function resetDemoDataAction(
   try {
     const generated = buildDemandCsv();
     const importSummary = await importDemandCsvContent(generated.content, generated.filename, token);
-    revalidatePath("/forecast");
-    revalidatePath("/forecast/generate");
-    revalidatePath("/dashboard");
+    // Revalidate again so the freshly seeded history and stock appear even if
+    // the reset's revalidation ran before the import committed.
+    revalidateWorkspace();
+    const stockClause =
+      importSummary.stockSkusSeeded > 0
+        ? ` and a seeded stock ledger of ${countOf(importSummary.stockMovementsCreated, "movement")} (${importSummary.lowStockProducts} low stock, ${importSummary.outOfStockProducts} out of stock)`
+        : "";
     return {
       status: "success",
-      message: `${baseMessage} Loaded the sample CSV: ${importSummary.productsImported} SKUs with ${importSummary.monthlyObservations} monthly observations.`,
+      message: `${baseMessage} Loaded the sample CSV: ${importSummary.productsImported} SKUs with ${importSummary.monthlyObservations} monthly observations${stockClause}.`,
       summary,
       importSummary,
       completedAt: Date.now(),

@@ -1771,6 +1771,12 @@
                   "  pm.expect(body.productsImported).to.be.at.least(1);",
                   "  pm.expect(body.monthlyObservations).to.be.at.least(body.productsImported * 12);",
                   "  pm.expect(body.products).to.be.an('array').with.lengthOf(body.productsImported);",
+                  "  pm.expect(body.stockSkusSeeded).to.be.at.least(0);",
+                  "  pm.expect(body.stockMovementsCreated).to.be.at.least(0);",
+                  "  pm.expect(body.lowStockProducts).to.be.at.least(0);",
+                  "  pm.expect(body.lowStockProducts).to.be.at.most(body.stockSkusSeeded);",
+                  "  pm.expect(body.outOfStockProducts).to.be.at.least(0);",
+                  "  pm.expect(body.outOfStockProducts).to.be.at.most(body.lowStockProducts);",
                   "  body.products.forEach((p) => {",
                   "    pm.expect(p.historyMonths).to.be.at.least(12);",
                   "    pm.expect(p.sku).to.be.a('string').and.not.empty;",
@@ -1795,7 +1801,7 @@
               ]
             },
             "url": "{{baseUrl}}/api/forecast/import",
-            "description": "Multipart upload (part name `file`, UTF-8 CSV, max 2 MB / 10,000 data rows). The whole file is validated before any writes; row-level errors are returned as 400 problem+json with an `errors` map. Re-importing a SKU replaces its prior monthly history."
+            "description": "Multipart upload (part name `file`, UTF-8 CSV, max 2 MB / 10,000 data rows). The whole file is validated before any writes; row-level errors are returned as 400 problem+json with an `errors` map. Re-importing a SKU replaces its prior monthly history. Optional `stock_in_qty`/`stock_out_qty` columns seed a backdated stock ledger for new or empty SKUs without overwriting existing stock, and `stockSkusSeeded`, `stockMovementsCreated`, `lowStockProducts`, and `outOfStockProducts` summarize what was seeded."
           }
         },
         {

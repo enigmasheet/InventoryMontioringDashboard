@@ -42,7 +42,8 @@ export function DemandImportForm() {
         <CardDescription>
           Upload a CSV of monthly demand rows (or daily rows, which are summed into calendar
           months). Every row is validated before anything is saved, and affected SKUs get their
-          previous history replaced in one transaction.
+          previous history replaced in one transaction. Optional stock columns seed backdated stock
+          movements for new or empty SKUs so analytics is populated too.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -69,6 +70,14 @@ export function DemandImportForm() {
                       </li>
                     ))}
                   </ul>
+                )}
+                {summary && summary.stockSkusSeeded > 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    Stock ledger seeded for {summary.stockSkusSeeded}{" "}
+                    {summary.stockSkusSeeded === 1 ? "SKU" : "SKUs"} with{" "}
+                    {summary.stockMovementsCreated} movements: {summary.lowStockProducts} low stock (
+                    {summary.outOfStockProducts} out of stock).
+                  </p>
                 )}
               </AlertDescription>
             </Alert>
@@ -149,8 +158,18 @@ export function DemandImportForm() {
                 <code className="font-mono">demand_qty</code> (whole number, 0 or more). Optional
                 columns: <code className="font-mono">product_name</code>,{" "}
                 <code className="font-mono">category</code>, <code className="font-mono">unit_price</code>,{" "}
-                <code className="font-mono">supplier</code>, and{" "}
-                <code className="font-mono">minimum_stock_level</code>. Extra columns are ignored.
+                <code className="font-mono">supplier</code>,{" "}
+                <code className="font-mono">minimum_stock_level</code>,{" "}
+                <code className="font-mono">stock_in_qty</code>, and{" "}
+                <code className="font-mono">stock_out_qty</code>. Extra columns are ignored.
+              </li>
+              <li>
+                <span className="font-medium text-foreground">Optional stock seeding.</span> Each
+                monthly row may include non-negative whole-number <code className="font-mono">stock_in_qty</code>{" "}
+                and <code className="font-mono">stock_out_qty</code> values. They create backdated
+                stock-in (day 1, 08:00 UTC) and stock-out (day 15, 09:00 UTC) ledger rows for new
+                products, or existing products with zero stock and no ledger rows. Existing stock is
+                never overwritten and re-importing does not duplicate movements.
               </li>
               <li>
                 <span className="font-medium text-foreground">One row per SKU per period.</span>{" "}

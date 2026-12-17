@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { apiRequest, ApiError } from "@/lib/api";
 import type {
   MarkAllReadResult,
@@ -64,6 +66,11 @@ export async function getUnreadNotificationCountSafe(token: string): Promise<num
     return 0;
   }
 }
+
+/** Deduplicates the shell unread badge across desktop and mobile navigation. */
+export const getUnreadNotificationCountForShell = cache(
+  async (token: string): Promise<number> => getUnreadNotificationCountSafe(token),
+);
 
 export async function markNotificationRead(
   id: number,

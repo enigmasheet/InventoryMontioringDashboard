@@ -15,51 +15,43 @@ function currentLinks(): string[] {
     .map((link) => link.getAttribute("href") ?? "");
 }
 
-describe("SideNav forecast group", () => {
-  it("renders the forecast links under their own group", () => {
+describe("SideNav Insights entry", () => {
+  it("groups analytics and forecast under a single Insights link", () => {
     mockPathname.mockReturnValue("/dashboard");
 
     render(<SideNav />);
 
-    expect(screen.getByText("Forecast")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Analytics" })).toHaveAttribute("href", "/analytics");
-    expect(screen.getByRole("link", { name: "Demand forecast" })).toHaveAttribute(
-      "href",
-      "/forecast",
-    );
-    expect(screen.getByRole("link", { name: "Import history" })).toHaveAttribute(
-      "href",
-      "/forecast/import",
-    );
-    expect(screen.getByRole("link", { name: "Generate demo data" })).toHaveAttribute(
-      "href",
-      "/forecast/generate",
-    );
+    expect(screen.getByText("Overview")).toBeInTheDocument();
+    expect(screen.queryByText("Forecast")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Insights" })).toHaveAttribute("href", "/analytics");
+    expect(screen.queryByRole("link", { name: "Analytics" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Demand forecast" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Import history" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Generate demo data" })).not.toBeInTheDocument();
     expect(currentLinks()).toEqual(["/dashboard"]);
   });
 
-  it("marks only the import item active on /forecast/import", () => {
-    mockPathname.mockReturnValue("/forecast/import");
+  it.each(["/analytics", "/forecast", "/forecast/import", "/forecast/generate"])(
+    "marks Insights active on %s",
+    (pathname) => {
+      mockPathname.mockReturnValue(pathname);
+
+      render(<SideNav />);
+
+      expect(currentLinks()).toEqual(["/analytics"]);
+      expect(screen.getByRole("link", { name: "Insights" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+    },
+  );
+
+  it("does not mark Insights active on unrelated nested paths", () => {
+    mockPathname.mockReturnValue("/analytics-archive");
 
     render(<SideNav />);
 
-    expect(currentLinks()).toEqual(["/forecast/import"]);
-  });
-
-  it("marks only the exact forecast item active on /forecast", () => {
-    mockPathname.mockReturnValue("/forecast");
-
-    render(<SideNav />);
-
-    expect(currentLinks()).toEqual(["/forecast"]);
-  });
-
-  it("marks the analytics item active on /analytics", () => {
-    mockPathname.mockReturnValue("/analytics");
-
-    render(<SideNav />);
-
-    expect(currentLinks()).toEqual(["/analytics"]);
+    expect(currentLinks()).toEqual([]);
   });
 
   it("keeps prefix matching for other sections such as /stock/123", () => {

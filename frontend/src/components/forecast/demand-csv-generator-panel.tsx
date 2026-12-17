@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useMemo, useState } from "react";
+import Link from "next/link";
 import {
   CircleCheck,
   CircleExclamationPoint,
@@ -15,7 +16,7 @@ import {
   type GenerateDemandCsvState,
 } from "@/app/actions/demo-data";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -96,8 +97,9 @@ export function DemandCsvGeneratorPanel() {
           Generate sample demand history
         </CardTitle>
         <CardDescription>
-          Build a repeatable nine-SKU CSV with 60 months of seasonal demand history. Download it
-          locally or generate and import it in one step to populate the forecast views.
+          Build a repeatable nine-SKU CSV with 60 months of seasonal demand history and stock-in /
+          stock-out movements for the most recent 13 months. Download it locally or generate and
+          import it in one step to populate the forecast and analytics views.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -108,8 +110,10 @@ export function DemandCsvGeneratorPanel() {
             </h3>
             <p className="text-xs text-muted-foreground">
               Nine SKUs across three categories with the same deterministic values each time for a
-              given seed. Generate &amp; import replaces stored history for these nine SKUs, so it
-              can be run repeatedly without creating duplicate rows.
+              given seed. Generate &amp; import replaces stored demand history for these nine SKUs
+              and seeds stock movements for new products (or products with zero stock and no ledger
+              rows), so it can be run repeatedly without creating duplicate rows or overwriting
+              existing stock.
             </p>
           </div>
 
@@ -120,14 +124,36 @@ export function DemandCsvGeneratorPanel() {
               <AlertDescription className="space-y-1 text-foreground">
                 <p>{generateState.message}</p>
                 {generateState.summary && (
-                  <p className="text-xs text-muted-foreground">
-                    {generateState.summary.productsImported} SKUs,{" "}
-                    {generateState.summary.monthlyObservations} monthly observations (
-                    {generateState.summary.periodStart} to {generateState.summary.periodEnd}).
-                    Products created: {generateState.summary.productsCreated}, categories created:{" "}
-                    {generateState.summary.categoriesCreated}, suppliers created:{" "}
-                    {generateState.summary.suppliersCreated}.
-                  </p>
+                  <>
+                    <p className="text-xs text-muted-foreground">
+                      {generateState.summary.productsImported} SKUs,{" "}
+                      {generateState.summary.monthlyObservations} monthly observations (
+                      {generateState.summary.periodStart} to {generateState.summary.periodEnd}).
+                      Products created: {generateState.summary.productsCreated}, categories created:{" "}
+                      {generateState.summary.categoriesCreated}, suppliers created:{" "}
+                      {generateState.summary.suppliersCreated}.
+                    </p>
+                    {generateState.summary.stockSkusSeeded > 0 && (
+                      <p className="text-xs text-muted-foreground">
+                        Stock ledger seeded for {generateState.summary.stockSkusSeeded}{" "}
+                        {generateState.summary.stockSkusSeeded === 1 ? "SKU" : "SKUs"} with{" "}
+                        {generateState.summary.stockMovementsCreated} movements:{" "}
+                        {generateState.summary.lowStockProducts} low stock (
+                        {generateState.summary.outOfStockProducts} out of stock).
+                      </p>
+                    )}
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <Link href="/analytics" className={buttonVariants({ size: "sm" })}>
+                        View inventory health
+                      </Link>
+                      <Link
+                        href="/forecast"
+                        className={buttonVariants({ variant: "outline", size: "sm" })}
+                      >
+                        Open demand forecast
+                      </Link>
+                    </div>
+                  </>
                 )}
               </AlertDescription>
             </Alert>
@@ -219,7 +245,7 @@ export function DemandCsvGeneratorPanel() {
             role={generated ? undefined : "alert"}
           >
             {generated
-              ? `${generated.stats.skuCount} SKUs · ${generated.stats.categories.length} categories · ${generated.stats.supplierCount} suppliers · ${generated.stats.rows.toLocaleString("en-US")} rows · ${formatMonth(`${generated.stats.startMonth}-01`)} to ${formatMonth(`${generated.stats.endMonth}-01`)} → ${generated.filename}`
+              ? `${generated.stats.skuCount} SKUs · ${generated.stats.categories.length} categories · ${generated.stats.supplierCount} suppliers · ${generated.stats.rows.toLocaleString("en-US")} rows · ${formatMonth(`${generated.stats.startMonth}-01`)} to ${formatMonth(`${generated.stats.endMonth}-01`)} → ${generated.filename} · stock: ${generated.stats.stockSkus} SKUs, ${generated.stats.stockMovements} movements, closes at ${generated.stats.closingStockUnits.toLocaleString("en-US")} units`
               : preview.error}
           </p>
 

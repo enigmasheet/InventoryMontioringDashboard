@@ -26,6 +26,10 @@ const IMPORT_SUMMARY: DemandImportSummary = {
   periodStart: "2022-01-01",
   periodEnd: "2026-12-01",
   products: [],
+  stockSkusSeeded: 9,
+  stockMovementsCreated: 209,
+  lowStockProducts: 3,
+  outOfStockProducts: 1,
 };
 
 const createObjectURL = jest.fn((blob: Blob) => {
@@ -64,7 +68,7 @@ describe("DemandCsvGeneratorPanel", () => {
 
     expect(
       screen.getByText(
-        "9 SKUs · 3 categories · 7 suppliers · 540 rows · Jan 2022 to Dec 2026 → demand-history-2026-12.csv",
+        "9 SKUs · 3 categories · 7 suppliers · 540 rows · Jan 2022 to Dec 2026 → demand-history-2026-12.csv · stock: 9 SKUs, 209 movements, closes at 2,435 units",
       ),
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Months")).toHaveValue("60");
@@ -74,14 +78,14 @@ describe("DemandCsvGeneratorPanel", () => {
     await user.selectOptions(screen.getByLabelText("Months"), "12");
     expect(
       screen.getByText(
-        "9 SKUs · 3 categories · 7 suppliers · 108 rows · Jan 2026 to Dec 2026 → demand-history-2026-12.csv",
+        "9 SKUs · 3 categories · 7 suppliers · 108 rows · Jan 2026 to Dec 2026 → demand-history-2026-12.csv · stock: 9 SKUs, 193 movements, closes at 2,435 units",
       ),
     ).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("End month"), { target: { value: "2026-06" } });
     expect(
       screen.getByText(
-        "9 SKUs · 3 categories · 7 suppliers · 108 rows · Jul 2025 to Jun 2026 → demand-history-2026-06.csv",
+        "9 SKUs · 3 categories · 7 suppliers · 108 rows · Jul 2025 to Jun 2026 → demand-history-2026-06.csv · stock: 9 SKUs, 193 movements, closes at 2,435 units",
       ),
     ).toBeInTheDocument();
   });
@@ -130,7 +134,12 @@ describe("DemandCsvGeneratorPanel", () => {
       status: "success",
       message:
         "Generated and imported 108 monthly demand observations for 9 SKUs (2026-01 to 2026-12). Existing history for those SKUs was replaced.",
-      summary: { ...IMPORT_SUMMARY, monthlyObservations: 108, periodStart: "2026-01-01" },
+      summary: {
+        ...IMPORT_SUMMARY,
+        monthlyObservations: 108,
+        periodStart: "2026-01-01",
+        stockMovementsCreated: 193,
+      },
       completedAt: 1,
     });
     render(<DemandCsvGeneratorPanel />);
@@ -144,6 +153,17 @@ describe("DemandCsvGeneratorPanel", () => {
     );
     expect(status).toHaveTextContent(
       "9 SKUs, 108 monthly observations (2026-01-01 to 2026-12-01). Products created: 9, categories created: 3, suppliers created: 7.",
+    );
+    expect(status).toHaveTextContent(
+      "Stock ledger seeded for 9 SKUs with 193 movements: 3 low stock (1 out of stock).",
+    );
+    expect(screen.getByRole("link", { name: "View inventory health" })).toHaveAttribute(
+      "href",
+      "/analytics",
+    );
+    expect(screen.getByRole("link", { name: "Open demand forecast" })).toHaveAttribute(
+      "href",
+      "/forecast",
     );
     expect(mockedGenerate).toHaveBeenCalledTimes(1);
     const [, formData] = mockedGenerate.mock.calls[0];

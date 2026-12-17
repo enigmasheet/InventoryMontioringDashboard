@@ -1,541 +1,541 @@
-sku,date,demand_qty,product_name,category,unit_price,supplier,minimum_stock_level
-BEV-001,2022-01-01,398,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2022-01-01,247,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2022-01-01,296,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2022-01-01,265,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2022-01-01,144,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2022-01-01,190,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2022-01-01,173,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2022-01-01,202,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2022-01-01,135,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2022-02-01,393,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2022-02-01,273,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2022-02-01,267,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2022-02-01,267,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2022-02-01,126,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2022-02-01,206,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2022-02-01,159,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2022-02-01,214,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2022-02-01,114,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2022-03-01,448,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2022-03-01,266,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2022-03-01,309,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2022-03-01,265,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2022-03-01,138,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2022-03-01,180,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2022-03-01,167,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2022-03-01,223,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2022-03-01,131,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2022-04-01,439,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2022-04-01,270,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2022-04-01,307,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2022-04-01,255,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2022-04-01,124,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2022-04-01,193,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2022-04-01,142,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2022-04-01,207,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2022-04-01,126,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2022-05-01,499,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2022-05-01,230,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2022-05-01,357,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2022-05-01,289,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2022-05-01,147,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2022-05-01,182,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2022-05-01,150,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2022-05-01,211,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2022-05-01,148,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2022-06-01,547,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2022-06-01,228,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2022-06-01,349,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2022-06-01,248,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2022-06-01,133,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2022-06-01,166,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2022-06-01,134,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2022-06-01,200,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2022-06-01,135,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2022-07-01,526,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2022-07-01,232,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2022-07-01,375,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2022-07-01,250,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2022-07-01,149,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2022-07-01,187,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2022-07-01,148,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2022-07-01,221,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2022-07-01,154,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2022-08-01,522,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2022-08-01,209,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2022-08-01,354,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2022-08-01,234,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2022-08-01,137,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2022-08-01,180,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2022-08-01,143,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2022-08-01,209,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2022-08-01,141,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2022-09-01,439,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2022-09-01,244,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2022-09-01,347,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2022-09-01,276,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2022-09-01,164,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2022-09-01,200,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2022-09-01,166,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2022-09-01,222,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2022-09-01,144,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2022-10-01,434,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2022-10-01,242,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2022-10-01,306,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2022-10-01,303,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2022-10-01,158,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2022-10-01,197,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2022-10-01,153,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2022-10-01,206,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2022-10-01,127,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2022-11-01,435,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2022-11-01,269,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2022-11-01,317,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2022-11-01,305,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2022-11-01,174,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2022-11-01,231,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2022-11-01,176,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2022-11-01,214,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2022-11-01,146,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2022-12-01,462,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2022-12-01,270,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2022-12-01,319,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2022-12-01,340,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2022-12-01,168,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2022-12-01,254,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2022-12-01,181,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2022-12-01,227,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2022-12-01,139,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2023-01-01,417,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2023-01-01,257,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2023-01-01,313,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2023-01-01,272,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2023-01-01,154,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2023-01-01,199,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2023-01-01,185,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2023-01-01,207,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2023-01-01,146,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2023-02-01,412,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2023-02-01,282,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2023-02-01,284,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2023-02-01,273,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2023-02-01,135,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2023-02-01,216,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2023-02-01,171,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2023-02-01,219,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2023-02-01,124,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2023-03-01,468,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2023-03-01,276,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2023-03-01,327,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2023-03-01,271,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2023-03-01,148,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2023-03-01,189,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2023-03-01,178,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2023-03-01,228,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2023-03-01,141,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2023-04-01,461,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2023-04-01,279,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2023-04-01,325,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2023-04-01,261,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2023-04-01,133,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2023-04-01,201,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2023-04-01,152,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2023-04-01,212,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2023-04-01,137,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2023-05-01,522,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2023-05-01,238,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2023-05-01,376,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2023-05-01,295,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2023-05-01,156,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2023-05-01,190,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2023-05-01,160,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2023-05-01,216,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2023-05-01,159,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2023-06-01,571,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2023-06-01,236,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2023-06-01,370,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2023-06-01,254,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2023-06-01,143,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2023-06-01,175,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2023-06-01,144,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2023-06-01,205,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2023-06-01,146,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2023-07-01,551,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2023-07-01,240,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2023-07-01,396,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2023-07-01,256,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2023-07-01,159,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2023-07-01,195,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2023-07-01,158,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2023-07-01,226,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2023-07-01,166,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2023-08-01,546,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2023-08-01,217,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2023-08-01,376,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2023-08-01,240,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2023-08-01,147,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2023-08-01,188,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2023-08-01,153,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2023-08-01,214,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2023-08-01,152,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2023-09-01,460,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2023-09-01,252,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2023-09-01,366,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2023-09-01,283,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2023-09-01,174,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2023-09-01,209,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2023-09-01,177,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2023-09-01,227,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2023-09-01,155,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2023-10-01,454,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2023-10-01,251,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2023-10-01,324,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2023-10-01,310,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2023-10-01,169,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2023-10-01,206,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2023-10-01,164,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2023-10-01,211,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2023-10-01,138,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2023-11-01,454,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2023-11-01,278,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2023-11-01,334,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2023-11-01,312,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2023-11-01,185,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2023-11-01,242,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2023-11-01,187,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2023-11-01,219,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2023-11-01,156,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2023-12-01,483,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2023-12-01,279,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2023-12-01,337,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2023-12-01,348,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2023-12-01,180,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2023-12-01,265,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2023-12-01,194,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2023-12-01,232,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2023-12-01,150,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2024-01-01,435,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2024-01-01,266,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2024-01-01,331,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2024-01-01,278,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2024-01-01,164,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2024-01-01,208,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2024-01-01,197,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2024-01-01,212,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2024-01-01,157,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2024-02-01,431,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2024-02-01,292,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2024-02-01,301,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2024-02-01,280,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2024-02-01,145,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2024-02-01,225,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2024-02-01,182,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2024-02-01,225,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2024-02-01,135,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2024-03-01,489,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2024-03-01,286,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2024-03-01,344,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2024-03-01,278,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2024-03-01,157,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2024-03-01,198,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2024-03-01,189,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2024-03-01,233,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2024-03-01,152,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2024-04-01,483,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2024-04-01,288,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2024-04-01,343,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2024-04-01,268,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2024-04-01,142,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2024-04-01,210,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2024-04-01,163,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2024-04-01,217,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2024-04-01,147,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2024-05-01,545,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2024-05-01,247,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2024-05-01,396,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2024-05-01,302,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2024-05-01,166,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2024-05-01,198,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2024-05-01,170,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2024-05-01,221,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2024-05-01,171,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2024-06-01,596,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2024-06-01,244,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2024-06-01,390,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2024-06-01,260,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2024-06-01,153,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2024-06-01,183,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2024-06-01,154,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2024-06-01,210,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2024-06-01,158,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2024-07-01,576,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2024-07-01,247,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2024-07-01,418,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2024-07-01,262,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2024-07-01,169,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2024-07-01,204,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2024-07-01,167,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2024-07-01,231,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2024-07-01,178,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2024-08-01,570,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2024-08-01,225,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2024-08-01,397,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2024-08-01,246,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2024-08-01,157,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2024-08-01,197,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2024-08-01,163,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2024-08-01,219,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2024-08-01,164,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2024-09-01,481,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2024-09-01,261,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2024-09-01,385,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2024-09-01,289,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2024-09-01,185,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2024-09-01,218,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2024-09-01,187,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2024-09-01,232,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2024-09-01,166,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2024-10-01,474,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2024-10-01,260,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2024-10-01,342,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2024-10-01,317,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2024-10-01,180,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2024-10-01,216,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2024-10-01,175,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2024-10-01,216,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2024-10-01,149,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2024-11-01,473,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2024-11-01,287,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2024-11-01,352,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2024-11-01,320,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2024-11-01,197,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2024-11-01,252,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2024-11-01,199,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2024-11-01,224,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2024-11-01,167,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2024-12-01,505,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2024-12-01,289,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2024-12-01,356,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2024-12-01,356,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2024-12-01,192,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2024-12-01,277,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2024-12-01,207,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2024-12-01,237,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2024-12-01,161,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2025-01-01,454,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2025-01-01,275,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2025-01-01,348,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2025-01-01,285,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2025-01-01,174,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2025-01-01,218,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2025-01-01,209,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2025-01-01,217,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2025-01-01,168,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2025-02-01,450,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2025-02-01,301,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2025-02-01,318,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2025-02-01,286,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2025-02-01,155,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2025-02-01,235,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2025-02-01,194,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2025-02-01,230,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2025-02-01,145,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2025-03-01,510,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2025-03-01,295,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2025-03-01,362,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2025-03-01,284,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2025-03-01,166,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2025-03-01,207,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2025-03-01,200,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2025-03-01,238,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2025-03-01,162,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2025-04-01,504,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2025-04-01,297,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2025-04-01,362,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2025-04-01,274,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2025-04-01,151,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2025-04-01,219,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2025-04-01,173,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2025-04-01,222,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2025-04-01,158,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2025-05-01,568,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2025-05-01,255,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2025-05-01,416,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2025-05-01,308,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2025-05-01,175,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2025-05-01,207,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2025-05-01,181,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2025-05-01,226,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2025-05-01,182,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2025-06-01,620,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2025-06-01,252,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2025-06-01,411,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2025-06-01,266,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2025-06-01,163,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2025-06-01,191,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2025-06-01,164,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2025-06-01,215,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2025-06-01,169,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2025-07-01,601,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2025-07-01,255,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2025-07-01,440,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2025-07-01,267,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2025-07-01,179,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2025-07-01,212,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2025-07-01,177,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2025-07-01,236,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2025-07-01,190,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2025-08-01,595,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2025-08-01,233,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2025-08-01,418,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2025-08-01,252,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2025-08-01,168,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2025-08-01,205,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2025-08-01,173,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2025-08-01,224,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2025-08-01,175,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2025-09-01,503,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2025-09-01,269,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2025-09-01,404,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2025-09-01,295,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2025-09-01,196,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2025-09-01,227,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2025-09-01,198,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2025-09-01,237,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2025-09-01,177,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2025-10-01,494,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2025-10-01,268,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2025-10-01,360,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2025-10-01,324,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2025-10-01,192,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2025-10-01,226,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2025-10-01,186,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2025-10-01,221,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2025-10-01,160,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2025-11-01,492,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2025-11-01,296,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2025-11-01,370,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2025-11-01,327,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2025-11-01,208,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2025-11-01,263,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2025-11-01,211,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2025-11-01,229,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2025-11-01,177,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2025-12-01,527,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2025-12-01,299,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2025-12-01,374,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2025-12-01,364,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2025-12-01,204,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2025-12-01,288,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2025-12-01,219,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2025-12-01,242,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2025-12-01,172,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2026-01-01,473,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2026-01-01,285,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2026-01-01,365,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2026-01-01,291,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2026-01-01,184,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2026-01-01,227,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2026-01-01,221,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2026-01-01,222,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2026-01-01,178,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2026-02-01,469,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2026-02-01,311,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2026-02-01,335,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2026-02-01,292,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2026-02-01,164,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2026-02-01,244,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2026-02-01,206,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2026-02-01,235,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2026-02-01,156,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2026-03-01,530,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2026-03-01,305,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2026-03-01,380,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2026-03-01,290,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2026-03-01,175,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2026-03-01,216,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2026-03-01,211,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2026-03-01,244,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2026-03-01,172,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2026-04-01,526,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2026-04-01,307,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2026-04-01,380,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2026-04-01,280,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2026-04-01,161,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2026-04-01,228,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2026-04-01,184,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2026-04-01,227,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2026-04-01,169,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2026-05-01,591,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2026-05-01,264,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2026-05-01,436,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2026-05-01,315,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2026-05-01,185,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2026-05-01,215,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2026-05-01,191,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2026-05-01,231,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2026-05-01,193,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2026-06-01,645,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2026-06-01,260,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2026-06-01,432,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2026-06-01,272,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2026-06-01,173,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2026-06-01,199,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2026-06-01,174,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2026-06-01,220,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2026-06-01,181,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2026-07-01,626,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2026-07-01,263,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2026-07-01,461,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2026-07-01,273,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2026-07-01,189,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2026-07-01,220,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2026-07-01,187,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2026-07-01,241,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2026-07-01,201,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2026-08-01,619,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2026-08-01,241,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2026-08-01,439,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2026-08-01,258,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2026-08-01,178,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2026-08-01,214,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2026-08-01,184,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2026-08-01,229,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2026-08-01,187,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2026-09-01,524,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2026-09-01,277,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2026-09-01,423,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2026-09-01,302,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2026-09-01,206,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2026-09-01,236,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2026-09-01,208,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2026-09-01,242,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2026-09-01,189,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2026-10-01,513,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2026-10-01,277,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2026-10-01,378,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2026-10-01,331,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2026-10-01,203,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2026-10-01,235,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2026-10-01,197,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2026-10-01,226,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2026-10-01,170,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2026-11-01,512,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2026-11-01,305,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2026-11-01,387,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2026-11-01,334,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2026-11-01,219,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2026-11-01,273,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2026-11-01,222,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2026-11-01,234,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2026-11-01,187,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
-BEV-001,2026-12-01,549,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120
-BEV-002,2026-12-01,308,"Orange Juice 1L",Beverages,3.25,FreshPress,90
-BEV-003,2026-12-01,392,"Green Tea 500ml",Beverages,1.80,FreshPress,100
-SNK-001,2026-12-01,371,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80
-SNK-002,2026-12-01,216,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50
-SNK-003,2026-12-01,299,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70
-PC-001,2026-12-01,232,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40
-PC-002,2026-12-01,247,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60
-PC-003,2026-12-01,183,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45
+sku,date,demand_qty,product_name,category,unit_price,supplier,minimum_stock_level,stock_in_qty,stock_out_qty
+BEV-001,2022-01-01,398,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2022-01-01,247,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2022-01-01,296,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2022-01-01,265,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2022-01-01,144,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2022-01-01,190,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2022-01-01,173,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2022-01-01,202,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2022-01-01,135,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2022-02-01,393,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2022-02-01,273,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2022-02-01,267,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2022-02-01,267,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2022-02-01,126,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2022-02-01,206,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2022-02-01,159,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2022-02-01,214,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2022-02-01,114,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2022-03-01,448,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2022-03-01,266,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2022-03-01,309,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2022-03-01,265,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2022-03-01,138,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2022-03-01,180,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2022-03-01,167,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2022-03-01,223,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2022-03-01,131,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2022-04-01,439,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2022-04-01,270,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2022-04-01,307,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2022-04-01,255,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2022-04-01,124,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2022-04-01,193,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2022-04-01,142,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2022-04-01,207,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2022-04-01,126,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2022-05-01,499,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2022-05-01,230,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2022-05-01,357,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2022-05-01,289,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2022-05-01,147,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2022-05-01,182,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2022-05-01,150,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2022-05-01,211,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2022-05-01,148,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2022-06-01,547,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2022-06-01,228,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2022-06-01,349,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2022-06-01,248,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2022-06-01,133,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2022-06-01,166,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2022-06-01,134,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2022-06-01,200,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2022-06-01,135,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2022-07-01,526,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2022-07-01,232,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2022-07-01,375,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2022-07-01,250,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2022-07-01,149,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2022-07-01,187,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2022-07-01,148,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2022-07-01,221,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2022-07-01,154,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2022-08-01,522,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2022-08-01,209,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2022-08-01,354,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2022-08-01,234,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2022-08-01,137,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2022-08-01,180,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2022-08-01,143,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2022-08-01,209,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2022-08-01,141,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2022-09-01,439,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2022-09-01,244,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2022-09-01,347,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2022-09-01,276,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2022-09-01,164,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2022-09-01,200,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2022-09-01,166,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2022-09-01,222,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2022-09-01,144,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2022-10-01,434,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2022-10-01,242,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2022-10-01,306,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2022-10-01,303,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2022-10-01,158,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2022-10-01,197,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2022-10-01,153,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2022-10-01,206,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2022-10-01,127,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2022-11-01,435,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2022-11-01,269,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2022-11-01,317,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2022-11-01,305,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2022-11-01,174,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2022-11-01,231,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2022-11-01,176,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2022-11-01,214,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2022-11-01,146,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2022-12-01,462,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2022-12-01,270,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2022-12-01,319,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2022-12-01,340,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2022-12-01,168,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2022-12-01,254,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2022-12-01,181,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2022-12-01,227,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2022-12-01,139,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2023-01-01,417,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2023-01-01,257,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2023-01-01,313,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2023-01-01,272,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2023-01-01,154,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2023-01-01,199,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2023-01-01,185,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2023-01-01,207,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2023-01-01,146,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2023-02-01,412,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2023-02-01,282,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2023-02-01,284,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2023-02-01,273,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2023-02-01,135,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2023-02-01,216,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2023-02-01,171,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2023-02-01,219,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2023-02-01,124,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2023-03-01,468,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2023-03-01,276,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2023-03-01,327,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2023-03-01,271,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2023-03-01,148,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2023-03-01,189,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2023-03-01,178,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2023-03-01,228,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2023-03-01,141,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2023-04-01,461,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2023-04-01,279,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2023-04-01,325,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2023-04-01,261,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2023-04-01,133,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2023-04-01,201,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2023-04-01,152,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2023-04-01,212,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2023-04-01,137,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2023-05-01,522,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2023-05-01,238,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2023-05-01,376,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2023-05-01,295,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2023-05-01,156,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2023-05-01,190,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2023-05-01,160,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2023-05-01,216,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2023-05-01,159,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2023-06-01,571,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2023-06-01,236,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2023-06-01,370,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2023-06-01,254,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2023-06-01,143,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2023-06-01,175,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2023-06-01,144,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2023-06-01,205,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2023-06-01,146,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2023-07-01,551,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2023-07-01,240,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2023-07-01,396,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2023-07-01,256,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2023-07-01,159,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2023-07-01,195,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2023-07-01,158,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2023-07-01,226,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2023-07-01,166,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2023-08-01,546,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2023-08-01,217,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2023-08-01,376,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2023-08-01,240,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2023-08-01,147,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2023-08-01,188,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2023-08-01,153,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2023-08-01,214,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2023-08-01,152,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2023-09-01,460,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2023-09-01,252,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2023-09-01,366,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2023-09-01,283,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2023-09-01,174,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2023-09-01,209,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2023-09-01,177,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2023-09-01,227,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2023-09-01,155,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2023-10-01,454,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2023-10-01,251,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2023-10-01,324,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2023-10-01,310,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2023-10-01,169,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2023-10-01,206,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2023-10-01,164,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2023-10-01,211,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2023-10-01,138,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2023-11-01,454,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2023-11-01,278,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2023-11-01,334,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2023-11-01,312,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2023-11-01,185,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2023-11-01,242,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2023-11-01,187,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2023-11-01,219,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2023-11-01,156,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2023-12-01,483,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2023-12-01,279,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2023-12-01,337,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2023-12-01,348,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2023-12-01,180,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2023-12-01,265,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2023-12-01,194,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2023-12-01,232,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2023-12-01,150,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2024-01-01,435,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2024-01-01,266,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2024-01-01,331,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2024-01-01,278,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2024-01-01,164,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2024-01-01,208,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2024-01-01,197,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2024-01-01,212,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2024-01-01,157,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2024-02-01,431,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2024-02-01,292,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2024-02-01,301,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2024-02-01,280,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2024-02-01,145,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2024-02-01,225,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2024-02-01,182,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2024-02-01,225,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2024-02-01,135,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2024-03-01,489,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2024-03-01,286,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2024-03-01,344,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2024-03-01,278,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2024-03-01,157,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2024-03-01,198,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2024-03-01,189,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2024-03-01,233,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2024-03-01,152,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2024-04-01,483,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2024-04-01,288,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2024-04-01,343,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2024-04-01,268,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2024-04-01,142,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2024-04-01,210,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2024-04-01,163,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2024-04-01,217,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2024-04-01,147,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2024-05-01,545,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2024-05-01,247,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2024-05-01,396,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2024-05-01,302,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2024-05-01,166,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2024-05-01,198,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2024-05-01,170,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2024-05-01,221,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2024-05-01,171,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2024-06-01,596,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2024-06-01,244,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2024-06-01,390,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2024-06-01,260,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2024-06-01,153,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2024-06-01,183,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2024-06-01,154,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2024-06-01,210,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2024-06-01,158,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2024-07-01,576,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2024-07-01,247,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2024-07-01,418,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2024-07-01,262,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2024-07-01,169,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2024-07-01,204,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2024-07-01,167,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2024-07-01,231,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2024-07-01,178,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2024-08-01,570,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2024-08-01,225,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2024-08-01,397,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2024-08-01,246,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2024-08-01,157,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2024-08-01,197,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2024-08-01,163,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2024-08-01,219,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2024-08-01,164,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2024-09-01,481,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2024-09-01,261,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2024-09-01,385,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2024-09-01,289,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2024-09-01,185,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2024-09-01,218,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2024-09-01,187,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2024-09-01,232,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2024-09-01,166,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2024-10-01,474,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2024-10-01,260,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2024-10-01,342,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2024-10-01,317,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2024-10-01,180,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2024-10-01,216,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2024-10-01,175,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2024-10-01,216,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2024-10-01,149,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2024-11-01,473,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2024-11-01,287,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2024-11-01,352,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2024-11-01,320,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2024-11-01,197,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2024-11-01,252,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2024-11-01,199,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2024-11-01,224,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2024-11-01,167,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2024-12-01,505,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2024-12-01,289,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2024-12-01,356,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2024-12-01,356,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2024-12-01,192,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2024-12-01,277,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2024-12-01,207,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2024-12-01,237,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2024-12-01,161,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2025-01-01,454,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2025-01-01,275,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2025-01-01,348,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2025-01-01,285,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2025-01-01,174,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2025-01-01,218,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2025-01-01,209,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2025-01-01,217,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2025-01-01,168,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2025-02-01,450,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2025-02-01,301,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2025-02-01,318,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2025-02-01,286,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2025-02-01,155,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2025-02-01,235,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2025-02-01,194,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2025-02-01,230,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2025-02-01,145,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2025-03-01,510,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2025-03-01,295,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2025-03-01,362,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2025-03-01,284,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2025-03-01,166,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2025-03-01,207,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2025-03-01,200,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2025-03-01,238,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2025-03-01,162,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2025-04-01,504,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2025-04-01,297,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2025-04-01,362,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2025-04-01,274,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2025-04-01,151,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2025-04-01,219,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2025-04-01,173,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2025-04-01,222,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2025-04-01,158,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2025-05-01,568,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2025-05-01,255,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2025-05-01,416,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2025-05-01,308,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2025-05-01,175,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2025-05-01,207,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2025-05-01,181,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2025-05-01,226,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2025-05-01,182,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2025-06-01,620,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2025-06-01,252,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2025-06-01,411,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2025-06-01,266,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2025-06-01,163,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2025-06-01,191,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2025-06-01,164,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2025-06-01,215,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2025-06-01,169,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2025-07-01,601,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2025-07-01,255,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2025-07-01,440,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2025-07-01,267,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2025-07-01,179,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2025-07-01,212,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2025-07-01,177,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2025-07-01,236,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2025-07-01,190,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2025-08-01,595,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2025-08-01,233,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2025-08-01,418,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2025-08-01,252,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2025-08-01,168,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2025-08-01,205,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2025-08-01,173,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2025-08-01,224,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2025-08-01,175,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2025-09-01,503,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2025-09-01,269,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2025-09-01,404,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2025-09-01,295,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2025-09-01,196,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2025-09-01,227,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2025-09-01,198,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2025-09-01,237,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2025-09-01,177,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2025-10-01,494,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2025-10-01,268,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2025-10-01,360,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2025-10-01,324,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2025-10-01,192,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2025-10-01,226,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2025-10-01,186,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2025-10-01,221,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2025-10-01,160,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2025-11-01,492,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,,
+BEV-002,2025-11-01,296,"Orange Juice 1L",Beverages,3.25,FreshPress,90,,
+BEV-003,2025-11-01,370,"Green Tea 500ml",Beverages,1.80,FreshPress,100,,
+SNK-001,2025-11-01,327,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,,
+SNK-002,2025-11-01,208,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,,
+SNK-003,2025-11-01,263,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,,
+PC-001,2025-11-01,211,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,,
+PC-002,2025-11-01,229,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,,
+PC-003,2025-11-01,177,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,,
+BEV-001,2025-12-01,527,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,1047,527
+BEV-002,2025-12-01,299,"Orange Juice 1L",Beverages,3.25,FreshPress,90,339,269
+BEV-003,2025-12-01,374,"Green Tea 500ml",Beverages,1.80,FreshPress,100,180,0
+SNK-001,2025-12-01,364,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,346,291
+SNK-002,2025-12-01,204,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,483,173
+SNK-003,2025-12-01,288,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,274,274
+PC-001,2025-12-01,219,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,579,219
+PC-002,2025-12-01,242,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,638,218
+PC-003,2025-12-01,172,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,666,146
+BEV-001,2026-01-01,473,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,473,473
+BEV-002,2026-01-01,285,"Orange Juice 1L",Beverages,3.25,FreshPress,90,257,257
+BEV-003,2026-01-01,365,"Green Tea 500ml",Beverages,1.80,FreshPress,100,0,0
+SNK-001,2026-01-01,291,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,233,233
+SNK-002,2026-01-01,184,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,156,156
+SNK-003,2026-01-01,227,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,216,216
+PC-001,2026-01-01,221,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,221,221
+PC-002,2026-01-01,222,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,200,200
+PC-003,2026-01-01,178,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,151,151
+BEV-001,2026-02-01,469,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,469,469
+BEV-002,2026-02-01,311,"Orange Juice 1L",Beverages,3.25,FreshPress,90,280,280
+BEV-003,2026-02-01,335,"Green Tea 500ml",Beverages,1.80,FreshPress,100,0,0
+SNK-001,2026-02-01,292,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,234,234
+SNK-002,2026-02-01,164,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,139,139
+SNK-003,2026-02-01,244,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,232,232
+PC-001,2026-02-01,206,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,206,206
+PC-002,2026-02-01,235,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,212,212
+PC-003,2026-02-01,156,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,133,133
+BEV-001,2026-03-01,530,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,530,530
+BEV-002,2026-03-01,305,"Orange Juice 1L",Beverages,3.25,FreshPress,90,275,275
+BEV-003,2026-03-01,380,"Green Tea 500ml",Beverages,1.80,FreshPress,100,0,0
+SNK-001,2026-03-01,290,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,232,232
+SNK-002,2026-03-01,175,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,149,149
+SNK-003,2026-03-01,216,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,205,205
+PC-001,2026-03-01,211,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,211,211
+PC-002,2026-03-01,244,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,220,220
+PC-003,2026-03-01,172,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,146,146
+BEV-001,2026-04-01,526,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,526,526
+BEV-002,2026-04-01,307,"Orange Juice 1L",Beverages,3.25,FreshPress,90,276,276
+BEV-003,2026-04-01,380,"Green Tea 500ml",Beverages,1.80,FreshPress,100,0,0
+SNK-001,2026-04-01,280,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,224,224
+SNK-002,2026-04-01,161,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,137,137
+SNK-003,2026-04-01,228,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,217,217
+PC-001,2026-04-01,184,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,184,184
+PC-002,2026-04-01,227,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,204,204
+PC-003,2026-04-01,169,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,144,144
+BEV-001,2026-05-01,591,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,591,591
+BEV-002,2026-05-01,264,"Orange Juice 1L",Beverages,3.25,FreshPress,90,238,238
+BEV-003,2026-05-01,436,"Green Tea 500ml",Beverages,1.80,FreshPress,100,0,0
+SNK-001,2026-05-01,315,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,252,252
+SNK-002,2026-05-01,185,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,157,157
+SNK-003,2026-05-01,215,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,204,204
+PC-001,2026-05-01,191,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,191,191
+PC-002,2026-05-01,231,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,208,208
+PC-003,2026-05-01,193,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,164,164
+BEV-001,2026-06-01,645,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,645,645
+BEV-002,2026-06-01,260,"Orange Juice 1L",Beverages,3.25,FreshPress,90,234,234
+BEV-003,2026-06-01,432,"Green Tea 500ml",Beverages,1.80,FreshPress,100,0,0
+SNK-001,2026-06-01,272,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,218,218
+SNK-002,2026-06-01,173,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,147,147
+SNK-003,2026-06-01,199,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,189,189
+PC-001,2026-06-01,174,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,174,174
+PC-002,2026-06-01,220,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,198,198
+PC-003,2026-06-01,181,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,154,154
+BEV-001,2026-07-01,626,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,626,626
+BEV-002,2026-07-01,263,"Orange Juice 1L",Beverages,3.25,FreshPress,90,237,237
+BEV-003,2026-07-01,461,"Green Tea 500ml",Beverages,1.80,FreshPress,100,0,0
+SNK-001,2026-07-01,273,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,218,218
+SNK-002,2026-07-01,189,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,161,161
+SNK-003,2026-07-01,220,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,209,209
+PC-001,2026-07-01,187,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,187,187
+PC-002,2026-07-01,241,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,217,217
+PC-003,2026-07-01,201,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,171,171
+BEV-001,2026-08-01,619,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,619,619
+BEV-002,2026-08-01,241,"Orange Juice 1L",Beverages,3.25,FreshPress,90,217,217
+BEV-003,2026-08-01,439,"Green Tea 500ml",Beverages,1.80,FreshPress,100,0,0
+SNK-001,2026-08-01,258,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,206,206
+SNK-002,2026-08-01,178,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,151,151
+SNK-003,2026-08-01,214,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,203,203
+PC-001,2026-08-01,184,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,184,184
+PC-002,2026-08-01,229,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,206,206
+PC-003,2026-08-01,187,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,159,159
+BEV-001,2026-09-01,524,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,524,524
+BEV-002,2026-09-01,277,"Orange Juice 1L",Beverages,3.25,FreshPress,90,249,249
+BEV-003,2026-09-01,423,"Green Tea 500ml",Beverages,1.80,FreshPress,100,0,0
+SNK-001,2026-09-01,302,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,242,242
+SNK-002,2026-09-01,206,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,175,175
+SNK-003,2026-09-01,236,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,224,224
+PC-001,2026-09-01,208,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,208,208
+PC-002,2026-09-01,242,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,218,218
+PC-003,2026-09-01,189,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,161,161
+BEV-001,2026-10-01,513,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,513,513
+BEV-002,2026-10-01,277,"Orange Juice 1L",Beverages,3.25,FreshPress,90,249,249
+BEV-003,2026-10-01,378,"Green Tea 500ml",Beverages,1.80,FreshPress,100,0,0
+SNK-001,2026-10-01,331,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,265,265
+SNK-002,2026-10-01,203,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,173,173
+SNK-003,2026-10-01,235,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,223,223
+PC-001,2026-10-01,197,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,197,197
+PC-002,2026-10-01,226,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,203,203
+PC-003,2026-10-01,170,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,145,145
+BEV-001,2026-11-01,512,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,512,512
+BEV-002,2026-11-01,305,"Orange Juice 1L",Beverages,3.25,FreshPress,90,275,275
+BEV-003,2026-11-01,387,"Green Tea 500ml",Beverages,1.80,FreshPress,100,0,0
+SNK-001,2026-11-01,334,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,267,267
+SNK-002,2026-11-01,219,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,186,186
+SNK-003,2026-11-01,273,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,259,259
+PC-001,2026-11-01,222,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,222,222
+PC-002,2026-11-01,234,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,211,211
+PC-003,2026-11-01,187,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,159,159
+BEV-001,2026-12-01,549,"Sparkling Cola 330ml",Beverages,1.20,Acme Beverages,120,549,549
+BEV-002,2026-12-01,308,"Orange Juice 1L",Beverages,3.25,FreshPress,90,277,277
+BEV-003,2026-12-01,392,"Green Tea 500ml",Beverages,1.80,FreshPress,100,0,0
+SNK-001,2026-12-01,371,"Sea Salt Chips 150g",Snacks,2.10,CrispCo,80,297,297
+SNK-002,2026-12-01,216,"Roasted Almonds 200g",Snacks,5.40,NutHouse,50,184,184
+SNK-003,2026-12-01,299,"Dark Chocolate Bar 90g",Snacks,2.75,CocoaTrail,70,284,284
+PC-001,2026-12-01,232,"Aloe Hand Wash 250ml",Personal Care,4.75,PureCare,40,232,232
+PC-002,2026-12-01,247,"Mint Toothpaste 150g",Personal Care,3.40,PureCare,60,222,222
+PC-003,2026-12-01,183,"Daily Shampoo 400ml",Personal Care,6.90,GlowLab,45,156,156

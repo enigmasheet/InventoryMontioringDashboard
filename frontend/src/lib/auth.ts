@@ -1,6 +1,6 @@
 import "server-only";
 
-import { cache } from "react";
+import { cacheLife } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { ApiError, apiRequest } from "@/lib/api";
@@ -9,10 +9,14 @@ import { getSessionToken } from "@/lib/session";
 
 /**
  * Data Access Layer for the current user. Verifies the JWT against Spring Boot
- * instead of trusting the cookie's presence, and deduplicates the lookup within
- * a single request.
+ * instead of trusting the cookie's presence. The private cache scope lets the
+ * layout chrome and pages share one verification per request and keeps the
+ * result out of server-side caches, keyed to the session cookie by Next.js.
  */
-export const getCurrentUser = cache(async (): Promise<AuthUser | null> => {
+export async function getCurrentUser(): Promise<AuthUser | null> {
+  "use cache: private";
+  cacheLife({ stale: 300 });
+
   const token = await getSessionToken();
   if (!token) {
     return null;
@@ -26,7 +30,7 @@ export const getCurrentUser = cache(async (): Promise<AuthUser | null> => {
     }
     throw error;
   }
-});
+}
 
 export async function requireUser(): Promise<AuthUser> {
   const user = await getCurrentUser();

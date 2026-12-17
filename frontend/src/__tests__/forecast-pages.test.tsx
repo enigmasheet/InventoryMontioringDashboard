@@ -36,9 +36,10 @@ jest.mock("@/components/forecast/demo-reset-panel", () => ({
   ),
 }));
 
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { redirect } from "next/navigation";
 
+import { ForecastContent } from "@/app/(app)/forecast/forecast-content";
 import ForecastGeneratePage from "@/app/(app)/forecast/generate/page";
 import ForecastImportPage from "@/app/(app)/forecast/import/page";
 import ForecastPage from "@/app/(app)/forecast/page";
@@ -94,12 +95,42 @@ beforeEach(() => {
   }) as never);
 });
 
-describe("ForecastPage", () => {
+describe("ForecastPage shell", () => {
+  it("renders the static shell immediately with tabs, actions, and a skeleton", async () => {
+    const pendingParams = new Promise<Record<string, string | string[] | undefined>>(() => {});
+    await act(async () => {
+      render(<ForecastPage searchParams={pendingParams} />);
+    });
+
+    expect(screen.getByRole("heading", { name: "Demand forecast" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Inventory health" })).toHaveAttribute(
+      "href",
+      "/analytics",
+    );
+    expect(screen.getByRole("link", { name: "Demand forecast" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("link", { name: /import csv/i })).toHaveAttribute(
+      "href",
+      "/forecast/import",
+    );
+    expect(screen.getByRole("link", { name: /generate demo data/i })).toHaveAttribute(
+      "href",
+      "/forecast/generate",
+    );
+    expect(screen.getByTestId("forecast-skeleton")).toBeInTheDocument();
+    expect(mockForecast).not.toHaveBeenCalled();
+    expect(mockToken).not.toHaveBeenCalled();
+  });
+});
+
+describe("ForecastContent", () => {
   it("requests the granularity from the URL and renders the quarterly explorer and summary", async () => {
     mockForecast.mockResolvedValue(QUARTERLY_FORECAST);
 
     render(
-      await ForecastPage({
+      await ForecastContent({
         searchParams: Promise.resolve({ granularity: "quarterly" }),
       }),
     );
@@ -113,23 +144,19 @@ describe("ForecastPage", () => {
       "aria-current",
       "page",
     );
+    expect(screen.getByRole("link", { name: "Weekly" })).toHaveAttribute(
+      "href",
+      "/forecast?granularity=WEEKLY",
+    );
     expect(screen.getByText(/from Q1 2025/)).toBeInTheDocument();
     expect(screen.getByText("MAPE 4.21%")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /import csv/i })).toHaveAttribute(
-      "href",
-      "/forecast/import",
-    );
-    expect(screen.getByRole("link", { name: /generate demo data/i })).toHaveAttribute(
-      "href",
-      "/forecast/generate",
-    );
   });
 
   it("renders an empty state linking to import and generate pages when there is no history", async () => {
     mockForecast.mockResolvedValue({ forecastMonths: 12, granularity: "MONTHLY", products: [] });
 
     render(
-      await ForecastPage({
+      await ForecastContent({
         searchParams: Promise.resolve({ granularity: "weekly" }),
       }),
     );
@@ -152,7 +179,7 @@ describe("ForecastPage", () => {
     mockForecast.mockRejectedValue(new ApiError(401, "Unauthorized"));
 
     await expect(
-      ForecastPage({ searchParams: Promise.resolve({}) }),
+      ForecastContent({ searchParams: Promise.resolve({}) }),
     ).rejects.toThrow("NEXT_REDIRECT:/login");
     expect(mockRedirect).toHaveBeenCalledWith("/login");
   });

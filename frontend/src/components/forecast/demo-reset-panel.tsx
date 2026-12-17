@@ -63,7 +63,8 @@ export function DemoResetPanel({ canReset }: DemoResetPanelProps) {
         </CardTitle>
         <CardDescription>
           Restore the workspace to its initial empty state before a demo. Users are preserved so
-          the current administrator session stays valid.
+          the current administrator session stays valid. Loading the sample afterwards also seeds
+          demand history and stock movements for the forecast and analytics views.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -131,7 +132,9 @@ export function DemoResetPanel({ canReset }: DemoResetPanelProps) {
                     disabled={resetPending}
                     className="mt-0.5 size-4 shrink-0 accent-emerald-600"
                   />
-                  <span>Load the 9-SKU sample after reset (60 months of history)</span>
+                  <span>
+                    Load the 9-SKU sample after reset (60 months of history and seeded stock)
+                  </span>
                 </label>
               </div>
 

@@ -4,12 +4,9 @@ import {
   Bell,
   ChartColumn,
   FileChartColumn,
-  FileSpreadsheet,
-  FileUp,
   LayoutDashboard,
   Package,
   Tags,
-  TrendingUp,
   Truck,
 } from "lucide-react";
 
@@ -19,6 +16,8 @@ export interface NavItem {
   icon: LucideIcon;
   /** Match only the exact path so nested routes do not mark this item active. */
   exact?: boolean;
+  /** Additional route prefixes that belong to this entry (e.g. Insights tabs). */
+  alsoActiveOn?: string[];
 }
 
 export interface NavGroup {
@@ -31,7 +30,12 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Overview",
     items: [
       { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-      { href: "/analytics", label: "Analytics", icon: ChartColumn },
+      {
+        href: "/analytics",
+        label: "Insights",
+        icon: ChartColumn,
+        alsoActiveOn: ["/forecast"],
+      },
     ],
   },
   {
@@ -48,14 +52,6 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/stock", label: "Stock movements", icon: ArrowLeftRight },
       { href: "/reports", label: "Reports", icon: FileChartColumn },
       { href: "/notifications", label: "Notifications", icon: Bell },
-    ],
-  },
-  {
-    label: "Forecast",
-    items: [
-      { href: "/forecast", label: "Demand forecast", icon: TrendingUp, exact: true },
-      { href: "/forecast/import", label: "Import history", icon: FileUp },
-      { href: "/forecast/generate", label: "Generate demo data", icon: FileSpreadsheet },
     ],
   },
 ];

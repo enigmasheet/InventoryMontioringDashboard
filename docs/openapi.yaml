@@ -789,14 +789,22 @@ paths:
         Uploads a UTF-8 CSV with a header row and one row per SKU per period.
         Required columns: `sku`, `date` (`YYYY-MM-DD`, first of month for monthly
         rows), `demand_qty` (integer >= 0). Optional columns: `product_name`,
-        `category`, `unit_price`, `supplier`, `minimum_stock_level`; extra columns
-        are ignored. Daily rows are summed into calendar months. Every row is
-        validated before any writes; any error rejects the whole file with row-level
-        `errors` (for example `line 4`, `header`, `file`, `SKU <sku>`). Each SKU
-        must have at least 12 consecutive months. On success, missing categories,
-        suppliers, and products are created by name/SKU (case-insensitive SKU
-        linking), metadata is only applied to newly created products, and affected
-        SKUs have their previous demand history replaced atomically.
+        `category`, `unit_price`, `supplier`, `minimum_stock_level`,
+        `stock_in_qty`, `stock_out_qty`; extra columns are ignored. Daily rows
+        are summed into calendar months. Every row is validated before any
+        writes; any error rejects the whole file with row-level `errors` (for
+        example `line 4`, `header`, `file`, `SKU <sku>`). Each SKU must have at
+        least 12 consecutive months. On success, missing categories, suppliers,
+        and products are created by name/SKU (case-insensitive SKU linking),
+        metadata is only applied to newly created products, and affected SKUs
+        have their previous demand history replaced atomically.
+        Optional `stock_in_qty` and `stock_out_qty` columns (non-negative
+        whole numbers) seed a backdated stock ledger: rows for the same SKU and
+        month are summed, negative running stock is rejected, and seeding runs
+        only for products created by this import or existing products with
+        zero stock and no stock movements. Existing stock is never overwritten
+        and re-importing does not duplicate movements. Seeded stock-in posts on
+        day 1 at 08:00 UTC and stock-out on day 15 at 09:00 UTC of each month.
       requestBody:
         required: true
         content:
@@ -2016,6 +2024,10 @@ components:
         - periodStart
         - periodEnd
         - products
+        - stockSkusSeeded
+        - stockMovementsCreated
+        - lowStockProducts
+        - outOfStockProducts
       properties:
         productsImported:
           type: integer
@@ -2038,6 +2050,18 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ImportedProductSummary'
+        stockSkusSeeded:
+          type: integer
+          description: SKUs whose on-hand quantity and stock ledger were seeded from the CSV stock columns.
+        stockMovementsCreated:
+          type: integer
+          description: Backdated stock-in and stock-out ledger rows created by seeding.
+        lowStockProducts:
+          type: integer
+          description: Seeded SKUs whose closing stock is at or below their minimum stock level, including out-of-stock SKUs.
+        outOfStockProducts:
+          type: integer
+          description: Seeded SKUs whose closing stock is zero.
     ResetSummaryResponse:
       type: object
       description: Row counts removed by `POST /api/admin/reset` and accounts kept.

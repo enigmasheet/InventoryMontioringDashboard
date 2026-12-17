@@ -55,6 +55,10 @@ const SUMMARY: DemandImportSummary = {
       periodEnd: "2023-12-01",
     },
   ],
+  stockSkusSeeded: 1,
+  stockMovementsCreated: 24,
+  lowStockProducts: 1,
+  outOfStockProducts: 0,
 };
 
 function formWithFile(file?: File): FormData {

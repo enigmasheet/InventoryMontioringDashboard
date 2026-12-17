@@ -22,15 +22,41 @@ Status values: `Pending`, `In progress`, `Done`, `Blocked`.
 | 14 (extension) | Demo data controls | Deterministic CSV generator + local download, one-click generate & import, admin-only workspace reset (`POST /api/admin/reset`) with optional sample reload, tests and docs | Done |
 | 15 | Forecast views, dashboard card, frontend hardening | Split `/forecast`, `/forecast/import`, `/forecast/generate`; granularity (`WEEKLY`/`MONTHLY`/`QUARTERLY`/`YEARLY`) via API + URL; holdout backtest MAE/MAPE; forecast CSV export, insights, methodology card, history-window filter; dashboard forecast overview card; runtime API guards, shared `apiStream`, validated `API_URL`, CSS variable chart colors | Done |
 | 16 | Monitoring and analytics improvements | Alert lifecycle (`RESOLVED`, `resolvedAt`, Flyway `V4`) with transactional reconciliation, re-alert rules, and resolved UI filter; inventory analytics API (`GET /api/analytics/inventory?window=30\|90\|365`) and `/analytics` page; dashboard `days=7\|14\|30\|90` trend window; ADMIN-only `GET /api/admin/monitor/status` and `/notifications` monitor card; tests and docs | Done |
+| 16 (extension) | Insights UX, instant navigation, and stock-seeded demo data | Unified **Insights** nav entry and two-tab `Inventory health` / `Demand forecast` switch with shared Import CSV and Generate demo data actions; `'use cache: private'` auth and Suspense-streamed layout and Insights shells with no Instant Insight overlay; optional `stock_in_qty`/`stock_out_qty` CSV columns seeding a backdated stock ledger for new or zero-stock/no-ledger products so generated demo data populates analytics; updated generator/sample/OpenAPI/Postman/tests/docs | Done |
+| 17 | Realistic demo data | Frontend generator only (`frontend/src/lib/demand-csv-generator.ts`; backend/API/CSV schema unchanged): 14 SKUs across 5 categories and 10 suppliers with varied prices, minimums, and lifecycle shapes (launch ramp, mature flatliner, declining, strong grower, slow mover, overstocked); stochastic per-month demand via seeded PRNG with per-SKU promo months and Nov/Dec holiday lift; `stock_in_qty`/`stock_out_qty` written for every generated month from a periodic-review `(s, S)` policy (reorder point/order-up-to, case-pack rounding, lost-sales stockouts) yielding sawtooth on-hand, occasional below-minimum months, one SKU closing at 0, one with no outbound for ~4 recent months (dormant at 30/90 days, not 365), and one high days-of-cover SKU; regenerate `docs/sample-demand-history.csv` and `frontend/public/sample-demand-history.csv`; update generator preview stats/copy, Jest fixtures/tests, UI copy mentioning nine SKUs, README, PHASES, and Postman description. Acceptance: parser invariants hold (integer values, consistent per-SKU metadata, non-negative running balance), output is deterministic per seed for 12/24/36/60-month windows, default 60-month output is 840 rows, samples match generator byte-for-byte, and lint/typecheck/Jest/build/`verify:docs` pass. Local DB is not reset by this phase (new seed applies after a manual Reset data → Load sample) | Pending |
 
 ## Current focus
 
-All phases complete (Phases 0–16). Phase 16 adds the alert lifecycle
+Phases 0–16 are complete. **Phase 17 (realistic demo data) is planned and pending.**
+
+Phase 17 will upgrade only the frontend demo CSV generator: 14 SKUs across
+5 categories and 10 suppliers, stochastic per-month demand with promos and
+holiday lifts, and a full-history periodic-review `(s, S)` inventory ledger
+(one stock-in on day 1 and one stock-out on day 15 per SKU-month, matching the
+existing `ForecastService` seeding). Accepted defaults: 60 months, end month
+`2026-12`, seed `313`; 12/24/36/60-month output stays deterministic and passes
+`DemandCsvParser` validation (non-negative balance, integers, consistent
+metadata). Prices remain fixed per SKU because the parser requires one
+`unit_price` per SKU per file; time-varying prices or multiple movements per
+month would require a backend contract change and are out of scope. The local
+demo workspace is not reset automatically — existing stocked products skip
+stock seeding on re-import, so the new ledger becomes visible after a manual
+**Reset data → Load sample**.
+
+Phase 16 adds the alert lifecycle
 (`RESOLVED` status, `resolvedAt`, Flyway `V4__notification_lifecycle.sql`,
 transactional reconciliation on stock movements plus scheduled-monitor
 recovery), inventory analytics (`GET /api/analytics/inventory` and `/analytics`),
 the dashboard trend window (`days=7|14|30|90`), and the ADMIN-only stock monitor
 status endpoint and notifications card.
+
+The Phase 16 extension adds the unified **Insights** navigation entry and
+two-tab `Inventory health` / `Demand forecast` switch with shared Import CSV and
+Generate demo data actions, static streaming route shells
+(`(app)/layout.tsx`, `/analytics`, `/forecast`) with private-cached
+authentication (`'use cache: private'`), and optional
+`stock_in_qty`/`stock_out_qty` CSV columns that seed a backdated stock ledger so
+generated demo data populates analytics across 30/90/365-day windows.
 
 Phase 15 splits forecasting into a forecast-only
 explorer (`/forecast`) plus focused `/forecast/import` and `/forecast/generate`
@@ -129,9 +155,42 @@ report job is active, optional post-reset sample reload).
 | 2026-12-17 | 16 | `npm run build` | Exit code 0; `/analytics` compiled as a dynamic route alongside the existing workspace routes (15 app routes). |
 | 2026-12-17 | 16 | `.\run.ps1 test` (root convenience script) | Started PostgreSQL (`imd-postgres` healthy), ran backend tests (`BUILD SUCCESS`, 164 tests), frontend lint (exit 0, no warnings), typecheck (exit 0), Jest (30 suites / 200 tests passed), and docs validation (24 paths / 35 operations / 33 API ops / 62 refs; Postman 12 folders / 66 requests / 66 scripts / 16 vars). |
 | 2026-12-17 | 16 | `.\run.ps1 build` (root convenience script) | Backend `clean package -DskipTests` produced `inventory-dashboard-api-0.0.1-SNAPSHOT.jar` (`BUILD SUCCESS`, 131 main and 29 test sources compiled); frontend production build succeeded with 15 app routes including the dynamic `/analytics` route. |
+| 2026-12-17 | 16 (extension) | `.\mvnw.cmd --batch-mode --no-transfer-progress test` | `BUILD SUCCESS` — 170 tests across 29 suites, 0 failures, 0 errors, 0 skipped. `DemandCsvParserTest` grew to 17 tests covering optional stock seed columns, daily-row summation, zero/blank omission, invalid values, and running stock-out balance rejection; `ForecastApiTest` grew to 13 tests covering stock ledger seeding, analytics population, alert sync, timestamped day-1/day-15 movements, and no-duplicate/existing-stock preservation on re-import. |
+| 2026-12-17 | 16 (extension) | `npm run lint` / `npm run typecheck` / `npm test -- --ci` / `npm run verify:docs` | Lint exit 0; typecheck exit 0; Jest 33 suites / 215 tests passed; docs validation passed (OpenAPI 24 paths / 35 operations / 33 controller-matched API ops / 62 refs; Postman 12 folders / 66 requests / 66 scripts / 16 template variables). |
+| 2026-12-17 | 16 (extension) | `npm run build` | Exit code 0; Next.js 16.5.1 with Cache Components and Partial Prefetching compiled 15 app routes. Workspace routes including `/analytics` and `/forecast` report partial prerender (◐), `/` is static, `/login` is dynamic, and `/reports/[id]/download` is a dynamic route handler. |
+| 2026-12-17 | 16 (extension) | Live `agent-browser` + HTTP checks (production build) | Generated and imported the default 60-month CSV from `/forecast/generate`: `540` monthly observations for `9` SKUs, `209` seeded stock movements, `3` low stock, `1` out of stock. `/analytics` showed stock value `9,691.00`, `2,435` units on hand, `3` low stock, `1` out of stock, ABC/concentration/rankings/dormant sections, `6,260` units out for 90 days and `35.01` days of cover; `?window=30` showed `2,201` units out and `?window=365` showed `23,888` units out with `37.21` days of cover. `/forecast` showed `9 SKUs · 12-month horizon` with forecast summary, methodology, quick insights, and `0.47%` average holdout MAPE. On both routes the sidebar active item was **Insights**, the expected Insights tab had `aria-current="page"`, there was no Instant Insight or Blocking Route overlay, and the shared Import CSV / Generate demo data actions reached `/forecast/import` and `/forecast/generate`. Unauthenticated `/forecast`, `/analytics`, `/forecast/import`, and `/forecast/generate` returned `307` to `/login`; authenticated `/forecast` HTML included `sidebar-nav-skeleton`, `header-user-skeleton`, and `forecast-skeleton` markers with the streamed shell. The demo workspace remains populated with the generated sample. |
 
 ## Update log
 
+- 2026-12-17 — Phase 17 planned (status `Pending`, no code or data changes).
+  Upcoming generator-only realism upgrade: 14 SKUs across 5 categories and 10
+  suppliers, stochastic seeded monthly demand with promos and holiday lifts,
+  full-history `(s, S)` stock ledger columns, regenerated sample CSVs, updated
+  preview copy/tests/docs. Backend contract, Flyway migrations, and the local
+  demo database are unchanged until the phase is implemented and the workspace
+  is manually reset.
+- 2026-12-17 — Phase 16 extension completed. Unified `/analytics` and
+  `/forecast` under one **Insights** sidebar entry with an `Inventory health` /
+  `Demand forecast` tab switch and shared Import CSV / Generate demo data header
+  actions. Replaced request-scoped `cache()` auth with `'use cache: private'`
+  (`cacheLife({ stale: 300 })`), made `(app)/layout.tsx` and the two Insights
+  pages static shells with Suspense fallbacks for session chrome
+  (`HeaderUser`, sidebar/mobile nav, unread badge) and URL-dependent content
+  (`ForecastContent`, `AnalyticsContent`), eliminating Instant Insight
+  validation overlays. Extended the demo CSV to 10 columns with optional
+  `stock_in_qty`/`stock_out_qty` in the most recent 13 months: `DemandCsvParser`
+  validates and aggregates monthly stock seeds, `ForecastService` seeds
+  backdated day-1 08:00 UTC stock-in and day-15 09:00 UTC stock-out ledger rows
+  (note `Seeded from demo demand CSV`) only for new products or zero-stock
+  products without ledger rows, updates closing stock and alerts, and returns
+  the four additive `ImportSummaryResponse` stock fields. Default generated
+  sample is 540 rows / 41,382 bytes with 209 stock movements closing at 2,435
+  units / 9,691.00 (3 low stock, 1 out of stock, 1 dormant); 12-month output has
+  193 movements. Updated generator preview/summaries, import/reset panels,
+  demo-data Server Actions, API types, OpenAPI, Postman, sample CSVs, tests, and
+  docs. Verification: 170 backend tests, lint/typecheck clean, 33 Jest suites /
+  215 tests, docs validation, production build, and live browser/HTTP checks
+  across both Insights tabs and all three analytics windows pass.
 - 2026-12-17 — Phase 16 completed. Added the alert lifecycle migration
   `V4__notification_lifecycle.sql` (`RESOLVED` status, nullable `resolved_at`,
   `(product_id, status)` index, partial unique index kept on `UNREAD`),

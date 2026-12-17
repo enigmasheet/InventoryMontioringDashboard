@@ -4,13 +4,19 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { cn } from "@/lib/utils";
-import { NAV_GROUPS } from "@/components/layout/nav-items";
+import { NAV_GROUPS, type NavItem } from "@/components/layout/nav-items";
 
-function isActive(pathname: string, href: string, exact: boolean): boolean {
-  if (exact) {
-    return pathname === href;
-  }
+function matchesPrefix(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function isActive(pathname: string, item: NavItem): boolean {
+  if (item.exact) {
+    return pathname === item.href;
+  }
+  return [item.href, ...(item.alsoActiveOn ?? [])].some((href) =>
+    matchesPrefix(pathname, href),
+  );
 }
 
 export function SideNav({
@@ -40,7 +46,7 @@ export function SideNav({
           </p>
           <ul className={cn("mt-2 space-y-1", isMobile && "mt-0 flex items-center gap-1 space-y-0")}>
             {group.items.map((item) => {
-              const active = isActive(pathname, item.href, item.exact === true);
+              const active = isActive(pathname, item);
               const Icon = item.icon;
               return (
                 <li key={item.href}>

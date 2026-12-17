@@ -288,6 +288,14 @@ export interface DemandImportSummary {
   periodStart: string;
   periodEnd: string;
   products: ImportedProductSummary[];
+  /** SKUs whose stock ledger and on-hand quantity were seeded from the CSV. */
+  stockSkusSeeded: number;
+  /** Stock-in and stock-out ledger rows created by seeding. */
+  stockMovementsCreated: number;
+  /** Seeded SKUs at or below their minimum stock level, including empty ones. */
+  lowStockProducts: number;
+  /** Seeded SKUs that close at zero units on hand. */
+  outOfStockProducts: number;
 }
 
 export type AbcClassification = "A" | "B" | "C";

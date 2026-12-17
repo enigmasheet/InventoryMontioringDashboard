@@ -24,6 +24,10 @@ const IMPORT_SUMMARY: DemandImportSummary = {
   periodStart: "2022-01-01",
   periodEnd: "2026-12-01",
   products: [],
+  stockSkusSeeded: 9,
+  stockMovementsCreated: 209,
+  lowStockProducts: 3,
+  outOfStockProducts: 1,
 };
 
 const RESET_SUMMARY: ResetSummaryResponse = {

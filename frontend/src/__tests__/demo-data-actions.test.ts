@@ -43,6 +43,10 @@ const IMPORT_SUMMARY: DemandImportSummary = {
   periodStart: "2022-01-01",
   periodEnd: "2026-12-01",
   products: [],
+  stockSkusSeeded: 9,
+  stockMovementsCreated: 209,
+  lowStockProducts: 3,
+  outOfStockProducts: 1,
 };
 
 const RESET_SUMMARY: ResetSummaryResponse = {
@@ -145,13 +149,13 @@ describe("generateAndImportDemandCsvAction", () => {
       "demand-history-2026-12.csv",
       "jwt-token",
     );
-    expect(revalidate).toHaveBeenCalledWith("/forecast");
-    expect(revalidate).toHaveBeenCalledWith("/forecast/generate");
-    expect(revalidate).toHaveBeenCalledWith("/dashboard");
+    for (const path of WORKSPACE_PATHS) {
+      expect(revalidate).toHaveBeenCalledWith(path);
+    }
     expect(result).toMatchObject({
       status: "success",
       message:
-        "Generated and imported 540 monthly demand observations for 9 SKUs (2022-01 to 2026-12). Existing history for those SKUs was replaced.",
+        "Generated and imported 540 monthly demand observations for 9 SKUs (2022-01 to 2026-12). Existing history for those SKUs was replaced. Stock ledger seeded: 209 movements across 9 SKUs (3 low stock, 1 out of stock).",
       summary: IMPORT_SUMMARY,
     });
     expect(typeof result.completedAt).toBe("number");
@@ -163,6 +167,10 @@ describe("generateAndImportDemandCsvAction", () => {
       ...IMPORT_SUMMARY,
       productsImported: 1,
       monthlyObservations: 12,
+      stockSkusSeeded: 1,
+      stockMovementsCreated: 24,
+      lowStockProducts: 0,
+      outOfStockProducts: 0,
     });
 
     const result = await generateAndImportDemandCsvAction(
@@ -172,6 +180,26 @@ describe("generateAndImportDemandCsvAction", () => {
 
     expect(result.status).toBe("success");
     expect(result.message).toContain("12 monthly demand observations for 1 SKU (2026-01 to 2026-12)");
+    expect(result.message).toContain(
+      "Stock ledger seeded: 24 movements across 1 SKU (0 low stock, 0 out of stock).",
+    );
+  });
+
+  it("omits the stock sentence when no stock ledger was seeded", async () => {
+    importContent.mockResolvedValue({
+      ...IMPORT_SUMMARY,
+      productsCreated: 0,
+      stockSkusSeeded: 0,
+      stockMovementsCreated: 0,
+      lowStockProducts: 0,
+      outOfStockProducts: 0,
+    });
+
+    const result = await generateAndImportDemandCsvAction(IDLE_GENERATE, generateForm());
+
+    expect(result.message).toBe(
+      "Generated and imported 540 monthly demand observations for 9 SKUs (2022-01 to 2026-12). Existing history for those SKUs was replaced.",
+    );
   });
 
   it("returns validation errors from a 400 problem response", async () => {
@@ -273,13 +301,34 @@ describe("resetDemoDataAction", () => {
       "demand-history-2026-12.csv",
       "jwt-token",
     );
-    expect(revalidate.mock.calls.filter(([path]) => path === "/forecast")).toHaveLength(2);
+    for (const path of WORKSPACE_PATHS) {
+      expect(revalidate.mock.calls.filter(([candidate]) => candidate === path)).toHaveLength(2);
+    }
     expect(result.status).toBe("success");
     expect(result.summary).toEqual(RESET_SUMMARY);
     expect(result.importSummary).toEqual(IMPORT_SUMMARY);
     expect(result.message).toBe(
-      "Reset complete: deleted 9 products, 3 categories, 7 suppliers, 5 stock movements, 2 notifications, 1 report job and 540 monthly demand observations. 1 user account preserved. Loaded the sample CSV: 9 SKUs with 540 monthly observations.",
+      "Reset complete: deleted 9 products, 3 categories, 7 suppliers, 5 stock movements, 2 notifications, 1 report job and 540 monthly demand observations. 1 user account preserved. Loaded the sample CSV: 9 SKUs with 540 monthly observations and a seeded stock ledger of 209 movements (3 low stock, 1 out of stock).",
     );
+  });
+
+  it("keeps the plain sample message when the imported CSV seeds no stock", async () => {
+    reset.mockResolvedValue(RESET_SUMMARY);
+    importContent.mockResolvedValue({
+      ...IMPORT_SUMMARY,
+      stockSkusSeeded: 0,
+      stockMovementsCreated: 0,
+      lowStockProducts: 0,
+      outOfStockProducts: 0,
+    });
+
+    const result = await resetDemoDataAction(IDLE_RESET, resetForm({ loadSample: true }));
+
+    expect(result.status).toBe("success");
+    expect(result.message).toContain(
+      "Loaded the sample CSV: 9 SKUs with 540 monthly observations.",
+    );
+    expect(result.message).not.toContain("stock ledger");
   });
 
   it("reports a partial result when the reset succeeds but loading the sample fails", async () => {

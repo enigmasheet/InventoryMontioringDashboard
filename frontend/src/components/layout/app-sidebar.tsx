@@ -1,8 +1,12 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { Boxes, ShieldCheck } from "lucide-react";
 
+import {
+  SidebarNavSkeleton,
+  SidebarSessionNav,
+} from "@/components/layout/session-chrome";
 import { Badge } from "@/components/ui/badge";
-import { SideNav } from "@/components/layout/side-nav";
 
 export function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
@@ -20,11 +24,13 @@ export function BrandMark({ compact = false }: { compact?: boolean }) {
   );
 }
 
-export function AppSidebar({ unreadCount = 0 }: { unreadCount?: number }) {
+export function AppSidebar() {
   return (
     <div className="flex h-full flex-col gap-8 px-4 py-6">
       <BrandMark />
-      <SideNav variant="sidebar" unreadCount={unreadCount} />
+      <Suspense fallback={<SidebarNavSkeleton />}>
+        <SidebarSessionNav />
+      </Suspense>
       <div className="mt-auto rounded-xl border bg-muted/40 p-3">
         <p className="flex items-center gap-1.5 text-xs font-medium">
           <ShieldCheck className="size-3.5 text-emerald-600" aria-hidden="true" />

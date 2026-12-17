@@ -31,6 +31,10 @@ const SUMMARY_PAYLOAD = {
       periodEnd: "2023-12-01",
     },
   ],
+  stockSkusSeeded: 1,
+  stockMovementsCreated: 24,
+  lowStockProducts: 1,
+  outOfStockProducts: 0,
 };
 
 function csvFile(name = "demand-history.csv"): File {
@@ -65,6 +69,9 @@ describe("DemandImportForm", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Sparkling Cola 330ml");
     expect(screen.getByRole("status")).toHaveTextContent("Created");
     expect(screen.getByRole("status")).toHaveTextContent("1,560 units");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Stock ledger seeded for 1 SKU with 24 movements: 1 low stock (0 out of stock).",
+    );
 
     expect(mockedAction).toHaveBeenCalledTimes(1);
     const [previousState, formData] = mockedAction.mock.calls[0];

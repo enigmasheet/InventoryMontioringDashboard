@@ -9,8 +9,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.imd.inventory.category.CategoryRepository;
+import com.imd.inventory.common.web.BusinessValidationException;
 import com.imd.inventory.product.Product;
 import com.imd.inventory.product.ProductRepository;
 import com.imd.inventory.product.ProductRepository.CategoryStockTotal;
@@ -27,7 +29,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class DashboardService {
 
-	static final int TREND_DAYS = 14;
+	static final Set<Integer> ALLOWED_TREND_DAYS = Set.of(7, 14, 30, 90);
+
+	static final int DEFAULT_TREND_DAYS = 14;
 
 	static final int RECENT_MOVEMENT_LIMIT = 8;
 
@@ -53,8 +57,16 @@ public class DashboardService {
 
 	@Transactional(readOnly = true)
 	public DashboardSummaryResponse summary() {
+		return summary(DEFAULT_TREND_DAYS);
+	}
+
+	@Transactional(readOnly = true)
+	public DashboardSummaryResponse summary(int days) {
+		if (!ALLOWED_TREND_DAYS.contains(days)) {
+			throw new BusinessValidationException("days", "Days must be one of 7, 14, 30, or 90.");
+		}
 		LocalDate today = LocalDate.now(ZoneOffset.UTC);
-		LocalDate firstTrendDay = today.minusDays(TREND_DAYS - 1L);
+		LocalDate firstTrendDay = today.minusDays(days - 1L);
 
 		long totalProducts = productRepository.count();
 		long totalCategories = categoryRepository.count();
@@ -70,7 +82,8 @@ public class DashboardService {
 				.map(DashboardService::toCategoryStock)
 				.toList();
 
-		List<DashboardSummaryResponse.MovementTrendPoint> movementTrend = buildMovementTrend(firstTrendDay, today);
+		List<DashboardSummaryResponse.MovementTrendPoint> movementTrend = buildMovementTrend(firstTrendDay, today,
+				days);
 
 		List<DashboardSummaryResponse.LowStockProduct> lowStockProducts = productRepository.findLowStockProducts()
 				.stream()
@@ -84,12 +97,12 @@ public class DashboardService {
 				.getContent();
 
 		return new DashboardSummaryResponse(totalProducts, totalCategories, totalSuppliers, totalUnitsOnHand,
-				totalStockValue, lowStockCount, outOfStockCount, totalMovements, stockByCategory, movementTrend,
+				totalStockValue, lowStockCount, outOfStockCount, totalMovements, days, stockByCategory, movementTrend,
 				lowStockProducts, recentMovements);
 	}
 
 	private List<DashboardSummaryResponse.MovementTrendPoint> buildMovementTrend(LocalDate firstDay,
-			LocalDate lastDay) {
+			LocalDate lastDay, int days) {
 		Instant start = firstDay.atStartOfDay(ZoneOffset.UTC).toInstant();
 		Map<LocalDate, long[]> buckets = new HashMap<>();
 		for (MovementFact fact : stockTransactionRepository.findMovementFactsSince(start)) {
@@ -105,8 +118,8 @@ public class DashboardService {
 			}
 		}
 
-		List<DashboardSummaryResponse.MovementTrendPoint> trend = new ArrayList<>(TREND_DAYS);
-		for (int offset = 0; offset < TREND_DAYS; offset++) {
+		List<DashboardSummaryResponse.MovementTrendPoint> trend = new ArrayList<>(days);
+		for (int offset = 0; offset < days; offset++) {
 			LocalDate day = firstDay.plusDays(offset);
 			long[] bucket = buckets.get(day);
 			if (bucket == null) {

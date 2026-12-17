@@ -120,11 +120,11 @@ class NotificationApiTest {
 		newProduct("Healthy Item", 6, 5);
 
 		MonitorRunResult first = stockMonitorService.run();
-		assertThat(first).isEqualTo(new MonitorRunResult(2, 2, 0));
+		assertThat(first).isEqualTo(new MonitorRunResult(2, 2, 0, 0));
 
 		// Re-running while both alerts are unread must not duplicate them.
 		MonitorRunResult second = stockMonitorService.run();
-		assertThat(second).isEqualTo(new MonitorRunResult(2, 0, 2));
+		assertThat(second).isEqualTo(new MonitorRunResult(2, 0, 0, 2));
 		assertThat(notificationRepository.count()).isEqualTo(2);
 
 		mockMvc.perform(authorized(get("/api/notifications")))
@@ -246,24 +246,23 @@ class NotificationApiTest {
 	void acknowledgedAlertIsRecreatedOnlyAfterStockChanges() throws Exception {
 		Product product = newProduct("Restock Me", 2, 5);
 
-		assertThat(stockMonitorService.run()).isEqualTo(new MonitorRunResult(1, 1, 0));
+		assertThat(stockMonitorService.run()).isEqualTo(new MonitorRunResult(1, 1, 0, 0));
 		Notification first = latestNotification(product.getId());
 		long firstId = first.getId();
 		mockMvc.perform(authorized(post("/api/notifications/" + firstId + "/read")))
 				.andExpect(status().isOk());
 
 		// Stock is unchanged since the alert was created, so the acknowledgement sticks.
-		assertThat(stockMonitorService.run()).isEqualTo(new MonitorRunResult(1, 0, 1));
+		assertThat(stockMonitorService.run()).isEqualTo(new MonitorRunResult(1, 0, 0, 1));
 		assertThat(notificationRepository.count()).isEqualTo(1);
 		Instant updatedBeforeMovement = productRepository.findById(product.getId()).orElseThrow().getUpdatedAt();
 
-		// A later stock movement updates the product and re-arms the low-stock alert.
+		// A committed stock movement re-evaluates alerts promptly and re-arms the low-stock alert.
 		stockMovementService.record(new StockMovementRequest(product.getId(), StockTransactionType.STOCK_OUT, 1,
 				"Picked for order"), "test-admin");
-		assertThat(notificationRepository.count()).isEqualTo(1);
-		assertThat(stockMonitorService.run()).isEqualTo(new MonitorRunResult(1, 1, 0));
-
 		assertThat(notificationRepository.count()).isEqualTo(2);
+		assertThat(stockMonitorService.run()).isEqualTo(new MonitorRunResult(1, 0, 0, 1));
+
 		Notification second = latestNotification(product.getId());
 		assertThat(second.getId()).isNotEqualTo(firstId);
 		assertThat(second.getStatus()).isEqualTo(NotificationStatus.UNREAD);
@@ -290,15 +289,106 @@ class NotificationApiTest {
 		// Acknowledging the refreshed alert sticks until the next stock change.
 		mockMvc.perform(authorized(post("/api/notifications/" + second.getId() + "/read")))
 				.andExpect(status().isOk());
-		assertThat(stockMonitorService.run()).isEqualTo(new MonitorRunResult(1, 0, 1));
+		assertThat(stockMonitorService.run()).isEqualTo(new MonitorRunResult(1, 0, 0, 1));
 		assertThat(notificationRepository.count()).isEqualTo(2);
+	}
+
+	@Test
+	void recoveryResolvesActiveAlertAndLaterDropRaisesAFreshOne() throws Exception {
+		Product product = newProduct("Recoverable", 2, 5);
+		assertThat(stockMonitorService.run()).isEqualTo(new MonitorRunResult(1, 1, 0, 0));
+		long firstId = latestNotification(product.getId()).getId();
+
+		// Stock recovers above the minimum: the committed movement resolves the active alert.
+		stockMovementService.record(new StockMovementRequest(product.getId(), StockTransactionType.STOCK_IN, 4,
+				"Restocked"), "test-admin");
+		Notification resolved = latestNotification(product.getId());
+		assertThat(resolved.getId()).isEqualTo(firstId);
+		assertThat(resolved.getStatus()).isEqualTo(NotificationStatus.RESOLVED);
+		assertThat(resolved.getResolvedAt()).isNotNull();
+		assertThat(resolved.getReadAt()).isNull();
+		Instant resolvedAt = resolved.getResolvedAt();
+
+		mockMvc.perform(authorized(get("/api/notifications/unread-count")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.count").value(0));
+		mockMvc.perform(authorized(get("/api/notifications").param("status", "RESOLVED")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.totalElements").value(1))
+				.andExpect(jsonPath("$.content[0].id").value(firstId))
+				.andExpect(jsonPath("$.content[0].status").value("RESOLVED"))
+				.andExpect(jsonPath("$.content[0].resolvedAt").isNotEmpty())
+				.andExpect(jsonPath("$.content[0].readAt").doesNotExist());
+
+		// Marking a resolved alert read is idempotent and keeps its resolved state.
+		mockMvc.perform(authorized(post("/api/notifications/" + firstId + "/read")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("RESOLVED"))
+				.andExpect(jsonPath("$.resolvedAt").value(resolvedAt.toString()));
+		assertThat(stockMonitorService.run()).isEqualTo(new MonitorRunResult(0, 0, 0, 0));
+		assertThat(notificationRepository.count()).isEqualTo(1);
+
+		// Another drop below the minimum creates a fresh alert despite the resolved history.
+		stockMovementService.record(new StockMovementRequest(product.getId(), StockTransactionType.STOCK_OUT, 3,
+				"Picked again"), "test-admin");
+		assertThat(notificationRepository.count()).isEqualTo(2);
+		Notification second = latestNotification(product.getId());
+		assertThat(second.getId()).isNotEqualTo(firstId);
+		assertThat(second.getStatus()).isEqualTo(NotificationStatus.UNREAD);
+		assertThat(second.getQuantity()).isEqualTo(3);
+		mockMvc.perform(authorized(get("/api/notifications/unread-count")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.count").value(1));
+	}
+
+	@Test
+	void readAlertBecomesResolvedOnRecoveryKeepingReadTimestamp() throws Exception {
+		Product product = newProduct("Read Then Recovered", 1, 4);
+		assertThat(stockMonitorService.run()).isEqualTo(new MonitorRunResult(1, 1, 0, 0));
+		long id = latestNotification(product.getId()).getId();
+		mockMvc.perform(authorized(post("/api/notifications/" + id + "/read")))
+				.andExpect(status().isOk());
+		Instant readAt = latestNotification(product.getId()).getReadAt();
+
+		stockMovementService.record(new StockMovementRequest(product.getId(), StockTransactionType.STOCK_IN, 6,
+				"Supplier delivery"), "test-admin");
+		Notification resolved = latestNotification(product.getId());
+		assertThat(resolved.getStatus()).isEqualTo(NotificationStatus.RESOLVED);
+		assertThat(resolved.getReadAt()).isEqualTo(readAt);
+		assertThat(resolved.getResolvedAt()).isNotNull();
+
+		// RESOLVED is not counted by mark-all-read and is excluded from unread totals.
+		mockMvc.perform(authorized(post("/api/notifications/read-all")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.updated").value(0));
+		mockMvc.perform(authorized(get("/api/notifications/unread-count")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.count").value(0));
+	}
+
+	@Test
+	void monitorResolvesActiveAlertWhenProductRecoversWithoutMovementEvent() throws Exception {
+		Product product = newProduct("Threshold Edit", 2, 5);
+		assertThat(stockMonitorService.run()).isEqualTo(new MonitorRunResult(1, 1, 0, 0));
+		long id = latestNotification(product.getId()).getId();
+
+		// Simulate a catalog edit raising the product above its minimum without a stock movement.
+		Product loaded = productRepository.findById(product.getId()).orElseThrow();
+		loaded.setQuantityOnHand(9);
+		productRepository.saveAndFlush(loaded);
+
+		// The monitor includes products with active alerts even when they are no longer low-stock.
+		assertThat(stockMonitorService.run()).isEqualTo(new MonitorRunResult(1, 0, 1, 0));
+		Notification resolved = notificationRepository.findById(id).orElseThrow();
+		assertThat(resolved.getStatus()).isEqualTo(NotificationStatus.RESOLVED);
+		assertThat(resolved.getResolvedAt()).isNotNull();
 	}
 
 	@Test
 	void monitorDoesNothingWhenNoProductIsLow() {
 		newProduct("Plenty", 10, 5);
 
-		assertThat(stockMonitorService.run()).isEqualTo(new MonitorRunResult(0, 0, 0));
+		assertThat(stockMonitorService.run()).isEqualTo(new MonitorRunResult(0, 0, 0, 0));
 		assertThat(notificationRepository.count()).isZero();
 	}
 

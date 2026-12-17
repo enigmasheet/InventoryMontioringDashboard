@@ -1,8 +1,14 @@
 package com.imd.inventory.notification;
 
-/** Runs one strategy-based pass over products that are at or below their minimum level. */
+/**
+ * Summary of one monitor pass. {@code evaluated} is the number of distinct
+ * products checked (low-stock products plus products that still hold an active
+ * alert). {@code resolved} counts products whose active alerts were resolved
+ * after stock recovered.
+ */
 public record MonitorRunResult(
 		int evaluated,
 		int created,
+		int resolved,
 		int skipped) {
 }

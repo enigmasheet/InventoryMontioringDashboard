@@ -22,6 +22,7 @@ describe("SideNav forecast group", () => {
     render(<SideNav />);
 
     expect(screen.getByText("Forecast")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Analytics" })).toHaveAttribute("href", "/analytics");
     expect(screen.getByRole("link", { name: "Demand forecast" })).toHaveAttribute(
       "href",
       "/forecast",
@@ -51,6 +52,14 @@ describe("SideNav forecast group", () => {
     render(<SideNav />);
 
     expect(currentLinks()).toEqual(["/forecast"]);
+  });
+
+  it("marks the analytics item active on /analytics", () => {
+    mockPathname.mockReturnValue("/analytics");
+
+    render(<SideNav />);
+
+    expect(currentLinks()).toEqual(["/analytics"]);
   });
 
   it("keeps prefix matching for other sections such as /stock/123", () => {

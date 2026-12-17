@@ -26,6 +26,7 @@ const WORKSPACE_PATHS = [
   "/stock",
   "/notifications",
   "/reports",
+  "/analytics",
 ] as const;
 
 const ALLOWED_MONTHS: readonly number[] = DEMAND_CSV_MONTH_OPTIONS;

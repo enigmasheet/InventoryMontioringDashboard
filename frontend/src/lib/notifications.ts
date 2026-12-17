@@ -3,6 +3,7 @@ import "server-only";
 import { apiRequest, ApiError } from "@/lib/api";
 import type {
   MarkAllReadResult,
+  MonitorStatusResponse,
   NotificationItem,
   NotificationStatus,
   PageResponse,
@@ -79,4 +80,30 @@ export async function markAllNotificationsRead(token: string): Promise<MarkAllRe
     method: "POST",
     token,
   });
+}
+
+/** Admin-only stock monitor configuration and latest in-memory run outcome. */
+export async function getMonitorStatus(token: string): Promise<MonitorStatusResponse> {
+  return apiRequest<MonitorStatusResponse>("/api/admin/monitor/status", { token });
+}
+
+/**
+ * Supplementary admin panel: a monitor status failure must never block the
+ * alert feed, so the card renders an unavailable state instead of throwing.
+ */
+export async function getMonitorStatusSafe(
+  token: string,
+): Promise<MonitorStatusResponse | null> {
+  try {
+    return await getMonitorStatus(token);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      throw error;
+    }
+    console.error(
+      "Monitor status failed",
+      error instanceof Error ? error.message : error,
+    );
+    return null;
+  }
 }

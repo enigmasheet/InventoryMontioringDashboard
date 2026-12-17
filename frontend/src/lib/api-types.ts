@@ -155,8 +155,10 @@ export interface DashboardSummary {
   lowStockCount: number;
   outOfStockCount: number;
   totalMovements: number;
+  /** Width of `movementTrend` in UTC days: 7, 14, 30, or 90. */
+  trendDays: number;
   stockByCategory: CategoryStock[];
-  /** 14 UTC days, oldest first, ending today. */
+  /** UTC days, oldest first, ending today; length matches `trendDays`. */
   movementTrend: MovementTrendPoint[];
   lowStockProducts: LowStockProduct[];
   recentMovements: StockMovement[];
@@ -164,7 +166,7 @@ export interface DashboardSummary {
 
 export type NotificationType = "LOW_STOCK";
 export type NotificationSeverity = "OUT_OF_STOCK" | "LOW_STOCK";
-export type NotificationStatus = "UNREAD" | "READ";
+export type NotificationStatus = "UNREAD" | "READ" | "RESOLVED";
 
 /** Persisted low-stock alert returned by `GET /api/notifications`. */
 export interface NotificationItem {
@@ -183,6 +185,8 @@ export interface NotificationItem {
   threshold: number;
   createdAt: string;
   readAt?: string;
+  /** Set when stock recovered above the minimum level and the alert was resolved. */
+  resolvedAt?: string;
 }
 
 /** Unread alert count used by the shell badge and the notifications page. */
@@ -284,6 +288,130 @@ export interface DemandImportSummary {
   periodStart: string;
   periodEnd: string;
   products: ImportedProductSummary[];
+}
+
+export type AbcClassification = "A" | "B" | "C";
+
+/** Current inventory snapshot across every product. */
+export interface AnalyticsInventoryHealth {
+  skuCount: number;
+  unitsOnHand: number;
+  stockValue: number;
+  lowStockCount: number;
+  outOfStockCount: number;
+}
+
+/** Movement totals inside the selected UTC window. */
+export interface AnalyticsMovementSummary {
+  unitsIn: number;
+  unitsOut: number;
+  /** Total absolute adjustment units, so shrinkage and surplus both count. */
+  adjustmentUnits: number;
+  netChange: number;
+  averageDailyOutbound: number;
+  /** Omitted by the API when no units went out in the window. */
+  daysOfCover?: number | null;
+}
+
+export interface AnalyticsAbcBucket {
+  classification: AbcClassification;
+  skuCount: number;
+  unitsOnHand: number;
+  stockValue: number;
+  valueSharePercent: number;
+}
+
+export interface AnalyticsProductValueRow {
+  productId: number;
+  sku: string;
+  name: string;
+  categoryName: string;
+  /** Omitted when the product has no supplier. */
+  supplierName?: string;
+  quantityOnHand: number;
+  unitPrice: number;
+  stockValue: number;
+  valueSharePercent: number;
+}
+
+export interface AnalyticsProductMovementRow {
+  productId: number;
+  sku: string;
+  name: string;
+  categoryName: string;
+  quantityOnHand: number;
+  unitsIn: number;
+  unitsOut: number;
+  netChange: number;
+  daysOfCover: number;
+}
+
+export interface AnalyticsDormantStock {
+  skuCount: number;
+  unitsOnHand: number;
+  stockValue: number;
+  topProducts: AnalyticsProductValueRow[];
+}
+
+export interface AnalyticsCategoryConcentration {
+  categoryId: number;
+  categoryName: string;
+  skuCount: number;
+  unitsOnHand: number;
+  stockValue: number;
+  valueSharePercent: number;
+}
+
+export interface AnalyticsSupplierConcentration {
+  /** Omitted for the synthetic "Unassigned" supplier bucket. */
+  supplierId?: number;
+  supplierName: string;
+  skuCount: number;
+  unitsOnHand: number;
+  stockValue: number;
+  valueSharePercent: number;
+}
+
+/** Read model returned by `GET /api/analytics/inventory`. */
+export interface InventoryAnalytics {
+  windowDays: number;
+  /** UTC calendar day the snapshot was taken, in ISO form. */
+  asOfDate: string;
+  inventory: AnalyticsInventoryHealth;
+  movement: AnalyticsMovementSummary;
+  abc: AnalyticsAbcBucket[];
+  dormantStock: AnalyticsDormantStock;
+  topValueProducts: AnalyticsProductValueRow[];
+  topOutboundProducts: AnalyticsProductMovementRow[];
+  categoryConcentration: AnalyticsCategoryConcentration[];
+  supplierConcentration: AnalyticsSupplierConcentration[];
+}
+
+export type MonitorRunOutcome = "SUCCESS" | "FAILED";
+
+/** Outcome of the most recent stock monitor pass held in memory. */
+export interface MonitorRunStatus {
+  runNumber: number;
+  startedAt: string;
+  finishedAt: string;
+  durationMs: number;
+  evaluated: number;
+  created: number;
+  resolved: number;
+  skipped: number;
+  outcome: MonitorRunOutcome;
+  /** Present only when the run failed; already sanitized and truncated. */
+  errorMessage?: string;
+}
+
+/** Response returned by the admin-only `GET /api/admin/monitor/status`. */
+export interface MonitorStatusResponse {
+  enabled: boolean;
+  intervalMs: number;
+  initialDelayMs: number;
+  totalRuns: number;
+  /** Omitted until the first monitor pass has completed in this process. */
+  lastRun?: MonitorRunStatus;
 }
 
 /** Response returned by `POST /api/admin/reset`. */

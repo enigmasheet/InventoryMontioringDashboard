@@ -15,6 +15,7 @@ function target(response: Response): string {
 describe("proxy gate", () => {
   it.each([
     "/dashboard",
+    "/analytics",
     "/products",
     "/products/12",
     "/categories",
@@ -31,7 +32,7 @@ describe("proxy gate", () => {
     expect(target(response)).toBe("/login");
   });
 
-  it.each(["/dashboard", "/reports/7/download", "/forecast", "/notifications"])(
+  it.each(["/dashboard", "/analytics", "/reports/7/download", "/forecast", "/notifications"])(
     "lets %s through when a session cookie is present",
     (path) => {
       const request = new NextRequest(`http://localhost:3000${path}`, {
@@ -73,6 +74,7 @@ describe("proxy gate", () => {
     expect(config.matcher).toEqual(
       expect.arrayContaining([
         "/dashboard/:path*",
+        "/analytics/:path*",
         "/products/:path*",
         "/categories/:path*",
         "/suppliers/:path*",

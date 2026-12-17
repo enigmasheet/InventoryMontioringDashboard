@@ -15,5 +15,6 @@ public record NotificationResponse(
 		int quantity,
 		int threshold,
 		Instant createdAt,
-		Instant readAt) {
+		Instant readAt,
+		Instant resolvedAt) {
 }

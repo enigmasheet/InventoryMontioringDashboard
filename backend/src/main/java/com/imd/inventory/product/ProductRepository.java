@@ -66,6 +66,10 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 	@Query("select p from Product p where p.quantityOnHand <= p.minimumStockLevel order by p.quantityOnHand asc, p.name asc")
 	List<Product> findLowStockProducts();
 
+	/** Lightweight identifiers for the stock monitor's candidate set. */
+	@Query("select p.id from Product p where p.quantityOnHand <= p.minimumStockLevel order by p.quantityOnHand asc, p.id asc")
+	List<Long> findLowStockProductIds();
+
 	/** Inventory snapshot rows for the asynchronous inventory summary CSV report. */
 	@Query("""
 			select p from Product p
@@ -74,6 +78,15 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 			order by lower(c.name) asc, lower(p.name) asc, p.sku asc
 			""")
 	List<Product> findAllForInventorySummary();
+
+	/** Full product snapshot with category and supplier for inventory analytics. */
+	@Query("""
+			select p from Product p
+			join fetch p.category
+			left join fetch p.supplier
+			order by p.id asc
+			""")
+	List<Product> findAllForAnalytics();
 
 	/** Low-stock rows for the CSV report, including supplier and shortfall ordering. */
 	@Query("""

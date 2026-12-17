@@ -2,6 +2,7 @@ package com.imd.inventory.dashboard;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -15,7 +16,7 @@ public class DashboardController {
 	}
 
 	@GetMapping("/summary")
-	public DashboardSummaryResponse summary() {
-		return dashboardService.summary();
+	public DashboardSummaryResponse summary(@RequestParam(defaultValue = "14") int days) {
+		return dashboardService.summary(days);
 	}
 }

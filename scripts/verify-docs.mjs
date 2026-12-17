@@ -53,10 +53,12 @@ const controllers = [
   "product/ProductController.java",
   "stock/StockMovementController.java",
   "dashboard/DashboardController.java",
+  "analytics/AnalyticsController.java",
   "notification/NotificationController.java",
   "report/ReportController.java",
   "forecast/ForecastController.java",
   "admin/DemoResetController.java",
+  "admin/AdminMonitorController.java",
 ];
 const controllerOperations = new Set();
 for (const controller of controllers) {

@@ -4,6 +4,7 @@ import { AUTH_COOKIE_NAME } from "@/lib/auth-cookie";
 
 const PROTECTED_PREFIXES = [
   "/dashboard",
+  "/analytics",
   "/products",
   "/categories",
   "/suppliers",
@@ -37,6 +38,7 @@ export function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     "/dashboard/:path*",
+    "/analytics/:path*",
     "/products/:path*",
     "/categories/:path*",
     "/suppliers/:path*",

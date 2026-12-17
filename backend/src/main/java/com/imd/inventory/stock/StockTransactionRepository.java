@@ -45,6 +45,23 @@ public interface StockTransactionRepository extends JpaRepository<StockTransacti
 	@Query("select t.type as type, t.quantity as quantity, t.createdAt as createdAt from StockTransaction t where t.createdAt >= :start")
 	List<MovementFact> findMovementFactsSince(@Param("start") Instant start);
 
+	/**
+	 * Per-product movement totals grouped by transaction type for an analytics
+	 * window. Stock-in/out rows store a positive quantity; adjustments store a
+	 * signed delta, so both the signed sum and the absolute total are selected.
+	 */
+	@Query("""
+			select t.product.id as productId,
+			       t.type as type,
+			       sum(t.quantity) as signedQuantity,
+			       sum(case when t.quantity < 0 then -t.quantity else t.quantity end) as absoluteQuantity
+			from StockTransaction t
+			where t.createdAt >= :start and t.createdAt < :endExclusive
+			group by t.product.id, t.type
+			""")
+	List<ProductMovementTotal> summarizeProductMovements(@Param("start") Instant start,
+			@Param("endExclusive") Instant endExclusive);
+
 	/** Read-only projection for {@link #findMovementFactsSince(Instant)}. */
 	interface MovementFact {
 
@@ -53,5 +70,17 @@ public interface StockTransactionRepository extends JpaRepository<StockTransacti
 		int getQuantity();
 
 		Instant getCreatedAt();
+	}
+
+	/** Read-only projection for {@link #summarizeProductMovements(Instant, Instant)}. */
+	interface ProductMovementTotal {
+
+		Long getProductId();
+
+		StockTransactionType getType();
+
+		Long getSignedQuantity();
+
+		Long getAbsoluteQuantity();
 	}
 }

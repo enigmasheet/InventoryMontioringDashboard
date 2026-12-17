@@ -8,6 +8,7 @@ import { ForecastOverviewCard } from "@/components/dashboard/forecast-overview-c
 import { KpiCards } from "@/components/dashboard/kpi-cards";
 import { LowStockTable } from "@/components/dashboard/low-stock-table";
 import { RecentMovementsCard } from "@/components/dashboard/recent-movements-card";
+import { DashboardTrendWindowSelector } from "@/components/dashboard/trend-window-selector";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -22,19 +23,21 @@ import {
 import { ApiError } from "@/lib/api";
 import type { DashboardSummary } from "@/lib/api-types";
 import { requireSessionToken, requireUser } from "@/lib/auth";
-import { getDashboardSummary } from "@/lib/dashboard";
+import { getDashboardSummary, parseDashboardTrendDays } from "@/lib/dashboard";
 
 export const metadata: Metadata = {
   title: "Dashboard",
 };
 
-export default async function DashboardPage() {
+export default async function DashboardPage(props: PageProps<"/dashboard">) {
   const [user, token] = await Promise.all([requireUser(), requireSessionToken()]);
+  const params = await props.searchParams;
+  const trendDays = parseDashboardTrendDays(params.days);
   const firstName = user.fullName.split(/\s+/)[0] || user.username;
 
   let summary: DashboardSummary;
   try {
-    summary = await getDashboardSummary(token);
+    summary = await getDashboardSummary(token, trendDays);
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
       redirect("/login");
@@ -60,7 +63,12 @@ export default async function DashboardPage() {
       <PageHeader
         title="Inventory dashboard"
         description={`Welcome back, ${firstName}. Live stock levels, valuation, low-stock alerts, and movement activity from the Spring Boot API.`}
-        actions={<Badge variant="outline">Live overview</Badge>}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <DashboardTrendWindowSelector value={trendDays} />
+            <Badge variant="outline">Live overview</Badge>
+          </div>
+        }
       />
 
       <KpiCards summary={summary} />
@@ -70,17 +78,17 @@ export default async function DashboardPage() {
           <CardHeader>
             <CardTitle>Stock movement trend</CardTitle>
             <CardDescription>
-              Units moved per UTC day over the last 14 days. Adjustments count the absolute units
-              changed.
+              Units moved per UTC day over the last {summary.trendDays} days. Adjustments count
+              the absolute units changed.
             </CardDescription>
           </CardHeader>
           <CardContent>
             {hasTrendActivity ? (
               <>
-                <MovementTrendChart data={summary.movementTrend} />
+                <MovementTrendChart data={summary.movementTrend} days={summary.trendDays} />
                 <p className="mt-3 text-xs text-muted-foreground">
-                  Last 14 days: {trendTotal.unitsIn} units in, {trendTotal.unitsOut} units out,{" "}
-                  {trendTotal.adjustmentUnits} units adjusted.
+                  Last {summary.trendDays} days: {trendTotal.unitsIn} units in,{" "}
+                  {trendTotal.unitsOut} units out, {trendTotal.adjustmentUnits} units adjusted.
                 </p>
               </>
             ) : (
@@ -89,7 +97,7 @@ export default async function DashboardPage() {
                   <ChartColumn className="size-5" aria-hidden="true" />
                 </span>
                 <div className="space-y-1 px-4">
-                  <p className="font-medium">No movements in the last 14 days</p>
+                  <p className="font-medium">No movements in the last {summary.trendDays} days</p>
                   <p className="mx-auto max-w-sm text-sm text-muted-foreground">
                     Record stock in, stock out, or an adjustment to see daily activity here.
                   </p>

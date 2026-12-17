@@ -44,11 +44,18 @@ interface ChartProps<T> {
   data: T[];
 }
 
-export function MovementTrendChart({ data }: ChartProps<MovementTrendPoint>) {
+export function MovementTrendChart({
+  data,
+  days = 14,
+}: ChartProps<MovementTrendPoint> & { days?: number }) {
   const chartData = trendData(data);
 
   return (
-    <div className="h-72 w-full text-muted-foreground" role="img" aria-label="Bar chart of daily units moved over the last 14 days">
+    <div
+      className="h-72 w-full text-muted-foreground"
+      role="img"
+      aria-label={`Bar chart of daily units moved over the last ${days} days`}
+    >
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={chartData} margin={{ top: 8, right: 8, bottom: 4, left: -12 }} barGap={2}>
           <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} vertical={false} />

@@ -212,6 +212,35 @@ class DashboardSummaryApiTest {
 	}
 
 	@Test
+	void summaryHonorsTrendWindowAndRejectsUnsupportedDays() throws Exception {
+		LocalDate today = LocalDate.now(ZoneOffset.UTC);
+
+		for (int days : List.of(7, 30, 90)) {
+			mockMvc.perform(authorized(get("/api/dashboard/summary").param("days", String.valueOf(days))))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.trendDays").value(days))
+					.andExpect(jsonPath("$.movementTrend.length()").value(days))
+					.andExpect(jsonPath("$.movementTrend[0].date").value(today.minusDays(days - 1L).toString()))
+					.andExpect(jsonPath("$.movementTrend[" + (days - 1) + "].date").value(today.toString()));
+		}
+
+		mockMvc.perform(authorized(get("/api/dashboard/summary").param("days", "60")))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.title").value("Validation failed"))
+				.andExpect(jsonPath("$.errors.days").value("Days must be one of 7, 14, 30, or 90."));
+		mockMvc.perform(authorized(get("/api/dashboard/summary").param("days", "abc")))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.title").value("Malformed request"))
+				.andExpect(jsonPath("$.detail").value("Parameter 'days' has an invalid value"));
+
+		// The default remains the original 14-day trend.
+		mockMvc.perform(authorized(get("/api/dashboard/summary")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.trendDays").value(14))
+				.andExpect(jsonPath("$.movementTrend.length()").value(14));
+	}
+
+	@Test
 	void summaryRequiresAuthentication() throws Exception {
 		mockMvc.perform(get("/api/dashboard/summary"))
 				.andExpect(status().isUnauthorized());

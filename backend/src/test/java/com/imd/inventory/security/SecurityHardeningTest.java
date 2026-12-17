@@ -66,6 +66,8 @@ class SecurityHardeningTest {
 				"/api/products/1",
 				"/api/stock-movements",
 				"/api/dashboard/summary",
+				"/api/analytics/inventory",
+				"/api/admin/monitor/status",
 				"/api/notifications",
 				"/api/notifications/unread-count",
 				"/api/reports",

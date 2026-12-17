@@ -9,6 +9,7 @@ import com.imd.inventory.stock.StockMovementResponse;
 /**
  * Single read model for the dashboard. All monetary values are rounded to two
  * decimal places and all trend dates are UTC calendar days, newest last.
+ * {@code trendDays} is the number of days covered by {@code movementTrend}.
  */
 public record DashboardSummaryResponse(
 		long totalProducts,
@@ -19,6 +20,7 @@ public record DashboardSummaryResponse(
 		long lowStockCount,
 		long outOfStockCount,
 		long totalMovements,
+		int trendDays,
 		List<CategoryStock> stockByCategory,
 		List<MovementTrendPoint> movementTrend,
 		List<LowStockProduct> lowStockProducts,

@@ -67,6 +67,7 @@ const WORKSPACE_PATHS = [
   "/stock",
   "/notifications",
   "/reports",
+  "/analytics",
 ];
 
 function generateForm(

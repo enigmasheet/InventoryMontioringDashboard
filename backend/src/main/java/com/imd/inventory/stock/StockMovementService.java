@@ -3,6 +3,7 @@ package com.imd.inventory.stock;
 import com.imd.inventory.common.web.BusinessValidationException;
 import com.imd.inventory.common.web.PageResponse;
 import com.imd.inventory.common.web.ResourceNotFoundException;
+import com.imd.inventory.notification.AlertNotificationWriter;
 import com.imd.inventory.product.Product;
 import com.imd.inventory.product.ProductRepository;
 import com.imd.inventory.user.User;
@@ -22,11 +23,15 @@ public class StockMovementService {
 
 	private final UserRepository userRepository;
 
+	private final AlertNotificationWriter alertNotificationWriter;
+
 	public StockMovementService(StockTransactionRepository stockTransactionRepository,
-			ProductRepository productRepository, UserRepository userRepository) {
+			ProductRepository productRepository, UserRepository userRepository,
+			AlertNotificationWriter alertNotificationWriter) {
 		this.stockTransactionRepository = stockTransactionRepository;
 		this.productRepository = productRepository;
 		this.userRepository = userRepository;
+		this.alertNotificationWriter = alertNotificationWriter;
 	}
 
 	@Transactional(readOnly = true)
@@ -68,7 +73,12 @@ public class StockMovementService {
 		product.setQuantityOnHand(newQuantity);
 		StockTransaction transaction = stockTransactionRepository.saveAndFlush(new StockTransaction(product,
 				request.type(), quantity, previous, newQuantity, normalize(request.note()), performedBy));
-		return StockMovementMapper.toResponse(transaction);
+		StockMovementResponse response = StockMovementMapper.toResponse(transaction);
+		// Reconcile the low-stock alert in the same transaction. The product row
+		// is already locked by this transaction, so this cannot race a monitor run,
+		// and no second pooled connection is needed while this one is held.
+		alertNotificationWriter.sync(product.getId());
+		return response;
 	}
 
 	private static int calculateNewQuantity(StockTransactionType type, int quantity, int previous) {

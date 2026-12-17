@@ -7,6 +7,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  CircleCheck,
   CircleExclamationPoint,
   History,
   PackagePlus,
@@ -16,6 +17,7 @@ import {
 
 import { MarkAllReadButton } from "@/components/notifications/mark-all-read-button";
 import { MarkReadButton } from "@/components/notifications/mark-read-button";
+import { MonitorStatusCard } from "@/components/notifications/monitor-status-card";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -29,14 +31,19 @@ import {
 } from "@/components/ui/card";
 import { ApiError } from "@/lib/api";
 import type {
+  MonitorStatusResponse,
   NotificationItem,
   NotificationSeverity,
   NotificationStatus,
   PageResponse,
 } from "@/lib/api-types";
-import { requireSessionToken } from "@/lib/auth";
+import { requireSessionToken, requireUser } from "@/lib/auth";
 import { formatTimestamp } from "@/lib/format";
-import { getUnreadNotificationCount, listNotifications } from "@/lib/notifications";
+import {
+  getMonitorStatusSafe,
+  getUnreadNotificationCount,
+  listNotifications,
+} from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -67,6 +74,7 @@ const FILTERS: { label: string; status?: NotificationStatus; href: string }[] = 
   { label: "All", href: "/notifications" },
   { label: "Unread", status: "UNREAD", href: "/notifications?status=UNREAD" },
   { label: "Read", status: "READ", href: "/notifications?status=READ" },
+  { label: "Resolved", status: "RESOLVED", href: "/notifications?status=RESOLVED" },
 ];
 
 function firstValue(value: string | string[] | undefined): string {
@@ -82,7 +90,7 @@ function parsePage(raw: string): number {
 }
 
 function parseStatus(raw: string): NotificationStatus | undefined {
-  return raw === "UNREAD" || raw === "READ" ? raw : undefined;
+  return raw === "UNREAD" || raw === "READ" || raw === "RESOLVED" ? raw : undefined;
 }
 
 function notificationHref(status: NotificationStatus | undefined, page = 1): string {
@@ -98,7 +106,7 @@ function notificationHref(status: NotificationStatus | undefined, page = 1): str
 }
 
 export default async function NotificationsPage(props: PageProps<"/notifications">) {
-  const token = await requireSessionToken();
+  const [user, token] = await Promise.all([requireUser(), requireSessionToken()]);
   const params = await props.searchParams;
 
   const status = parseStatus(firstValue(params.status));
@@ -106,11 +114,16 @@ export default async function NotificationsPage(props: PageProps<"/notifications
 
   let result: PageResponse<NotificationItem>;
   let unreadCount: number;
+  let monitorStatus: MonitorStatusResponse | null = null;
   try {
-    [result, unreadCount] = await Promise.all([
+    const [notificationPage, unread, monitor] = await Promise.all([
       listNotifications({ status, page: page - 1, size: PAGE_SIZE }, token),
       getUnreadNotificationCount(token),
+      user.role === "ADMIN" ? getMonitorStatusSafe(token) : Promise.resolve(null),
     ]);
+    result = notificationPage;
+    unreadCount = unread;
+    monitorStatus = monitor;
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
       redirect("/login");
@@ -131,20 +144,24 @@ export default async function NotificationsPage(props: PageProps<"/notifications
       ? "No unread notifications"
       : status === "READ"
         ? "No read notifications"
-        : "No notifications yet";
+        : status === "RESOLVED"
+          ? "No resolved notifications"
+          : "No notifications yet";
   const emptyDescription = outOfRange
     ? "There are fewer pages than requested. Jump to the last page to keep browsing."
     : status === "UNREAD"
       ? "Everything has been reviewed. New alerts will appear here after the next monitor run."
       : status === "READ"
         ? "Alerts you acknowledge are kept here as a history of low-stock warnings."
-        : "The scheduled stock monitor checks products at or below their minimum stock level every minute by default. Low-stock and out-of-stock alerts appear here as soon as they are raised.";
+        : status === "RESOLVED"
+          ? "Alerts are resolved automatically when stock recovers above the minimum level. They appear here once the monitor or a stock movement confirms the recovery."
+          : "The scheduled stock monitor checks products at or below their minimum stock level every minute by default. Low-stock and out-of-stock alerts appear here as soon as they are raised.";
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Notifications"
-        description="Low-stock and out-of-stock alerts persisted by the scheduled monitor, newest first. Review an alert and mark it as read once you have acted on it."
+        description="Low-stock and out-of-stock alerts persisted by the stock monitor, newest first. Review an alert, mark it as read once you have acted on it, and let the monitor resolve it automatically when stock recovers."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant={unreadCount > 0 ? "destructive" : "outline"}>
@@ -167,7 +184,9 @@ export default async function NotificationsPage(props: PageProps<"/notifications
                     ? "All persisted alerts, newest first."
                     : status === "UNREAD"
                       ? "Alerts that still need review."
-                      : "Alerts that have been acknowledged."}
+                      : status === "READ"
+                        ? "Alerts that have been acknowledged while stock is still low."
+                        : "Alerts resolved after stock recovered above the minimum level."}
                 </CardDescription>
               </div>
               <nav aria-label="Filter notifications" className="flex flex-wrap items-center gap-1.5">
@@ -198,6 +217,7 @@ export default async function NotificationsPage(props: PageProps<"/notifications
                   const meta = SEVERITY_META[notification.severity];
                   const SeverityIcon = meta.icon;
                   const unread = notification.status === "UNREAD";
+                  const resolved = notification.status === "RESOLVED";
                   return (
                     <li
                       key={notification.id}
@@ -220,8 +240,15 @@ export default async function NotificationsPage(props: PageProps<"/notifications
                             <Badge variant="outline" className={meta.badgeClassName}>
                               {meta.label}
                             </Badge>
-                            <Badge variant={unread ? "default" : "secondary"}>
-                              {unread ? "Unread" : "Read"}
+                            <Badge
+                              variant={unread ? "default" : resolved ? "outline" : "secondary"}
+                              className={
+                                resolved
+                                  ? "border-emerald-600/30 bg-emerald-600/10 text-emerald-700 dark:text-emerald-400"
+                                  : undefined
+                              }
+                            >
+                              {unread ? "Unread" : resolved ? "Resolved" : "Read"}
                             </Badge>
                             <span className="text-xs text-muted-foreground">
                               {formatTimestamp(notification.createdAt)}
@@ -251,6 +278,15 @@ export default async function NotificationsPage(props: PageProps<"/notifications
                                 <span className="inline-flex items-center gap-1">
                                   <Check className="size-3.5" aria-hidden="true" />
                                   Read {formatTimestamp(notification.readAt)}
+                                </span>
+                              </>
+                            )}
+                            {resolved && notification.resolvedAt && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
+                                  <CircleCheck className="size-3.5" aria-hidden="true" />
+                                  Resolved {formatTimestamp(notification.resolvedAt)}
                                 </span>
                               </>
                             )}
@@ -397,13 +433,21 @@ export default async function NotificationsPage(props: PageProps<"/notifications
               persisted as low stock with the quantity and threshold captured at that moment.
             </p>
             <p>
+              <span className="font-medium text-foreground">Alerts resolve automatically.</span>{" "}
+              When stock recovers above the minimum level, the next monitor pass or committed stock
+              movement resolves every active alert for that product. Resolved alerts leave the
+              unread count and keep their original read timestamp if they were acknowledged.
+            </p>
+            <p>
               <span className="font-medium text-foreground">One unread alert per product.</span> The
               scheduled monitor runs every minute by default and skips products that already have an
               unread alert. After you mark an alert read, it stays acknowledged until a stock
-              movement changes the product.
+              movement changes the product; if it drops again later, a fresh unread alert is raised.
             </p>
           </CardContent>
         </Card>
+
+        {user.role === "ADMIN" && <MonitorStatusCard status={monitorStatus} />}
       </section>
     </div>
   );

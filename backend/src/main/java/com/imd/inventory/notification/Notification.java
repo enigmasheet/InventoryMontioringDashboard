@@ -19,8 +19,10 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
 /**
- * Persisted low-stock alert. Only one unread LOW_STOCK notification per product
- * is allowed; the database enforces this with a partial unique index.
+ * Persisted low-stock alert. Lifecycle: UNREAD → READ when acknowledged, and
+ * UNREAD/READ → RESOLVED when the product recovers above its minimum level.
+ * Only one unread LOW_STOCK notification per product is allowed; the database
+ * enforces this with a partial unique index.
  */
 @Entity
 @Table(name = "notifications")
@@ -57,6 +59,9 @@ public class Notification {
 	@Column(name = "read_at")
 	private Instant readAt;
 
+	@Column(name = "resolved_at")
+	private Instant resolvedAt;
+
 	protected Notification() {
 	}
 
@@ -80,6 +85,17 @@ public class Notification {
 		if (status == NotificationStatus.UNREAD) {
 			status = NotificationStatus.READ;
 			readAt = nowMicros();
+		}
+	}
+
+	/**
+	 * Resolves an active alert after the product recovers. Already resolved
+	 * alerts keep their original resolution timestamp.
+	 */
+	public void markResolved() {
+		if (status == NotificationStatus.UNREAD || status == NotificationStatus.READ) {
+			status = NotificationStatus.RESOLVED;
+			resolvedAt = nowMicros();
 		}
 	}
 
@@ -122,5 +138,9 @@ public class Notification {
 
 	public Instant getReadAt() {
 		return readAt;
+	}
+
+	public Instant getResolvedAt() {
+		return resolvedAt;
 	}
 }

@@ -31,14 +31,16 @@ tags:
     description: Stock movements and the ledger
   - name: Dashboard
     description: Inventory KPIs, charts, and low-stock data
+  - name: Analytics
+    description: Inventory valuation, ABC classification, concentration, and movement analytics
   - name: Notifications
-    description: Low-stock and out-of-stock alerts
+    description: Low-stock and out-of-stock alerts, including automatic resolution
   - name: Reports
     description: Asynchronous CSV report jobs and downloads
   - name: Forecast
     description: SKU demand history CSV import and on-request demand forecasting
   - name: Admin
-    description: Demo workspace reset (administrator role only)
+    description: Demo workspace reset and stock monitor status (administrator role only)
   - name: Actuator
     description: Health probe
 security:
@@ -497,8 +499,16 @@ paths:
       summary: Get the dashboard summary
       description: |
         Returns inventory totals, stock value, low-stock/out-of-stock counts,
-        category stock totals, a 14-day UTC movement trend, low-stock products
-        ordered lowest first, and the newest eight movements.
+        category stock totals, a UTC movement trend for the requested window,
+        low-stock products ordered lowest first, and the newest eight movements.
+      parameters:
+        - name: days
+          in: query
+          description: Number of UTC calendar days in `movementTrend`, including today. Defaults to 14.
+          schema:
+            type: integer
+            enum: [7, 14, 30, 90]
+            default: 14
       responses:
         '200':
           description: Dashboard read model.
@@ -506,6 +516,41 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DashboardSummary'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/analytics/inventory:
+    get:
+      tags: [Analytics]
+      summary: Get inventory analytics
+      description: |
+        Returns a read model combining the current inventory snapshot with
+        movement totals over the last `window` UTC calendar days, including
+        today. Stock value is classified into ABC buckets by cumulative value
+        share (A while cumulative value before a SKU is below 80%, B below 95%,
+        otherwise C; all SKUs are C when total stock value is zero). Monetary
+        amounts, shares, averages, and days of cover are rounded to two
+        decimals. Dormant stock counts SKUs with quantity on hand and no
+        stock-out units in the window. Concentration and ranking lists are
+        capped at five rows where noted.
+      parameters:
+        - name: window
+          in: query
+          description: Number of UTC calendar days in the movement window, including today. Defaults to 90.
+          schema:
+            type: integer
+            enum: [30, 90, 365]
+            default: 90
+      responses:
+        '200':
+          description: Inventory analytics read model.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryAnalytics'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
   /api/notifications:
@@ -515,6 +560,7 @@ paths:
       parameters:
         - name: status
           in: query
+          description: Filter alerts by lifecycle state. Resolved alerts were cleared automatically when stock recovered.
           schema:
             $ref: '#/components/schemas/NotificationStatus'
         - $ref: '#/components/parameters/page'
@@ -802,6 +848,35 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
+  /api/admin/monitor/status:
+    get:
+      tags: [Admin]
+      summary: Get the stock monitor status
+      description: |
+        Administrator-only view of the scheduled stock monitor configuration and
+        the latest completed pass held in memory by this API process. Run counts
+        reset when the backend restarts. The failure message, when present, is
+        sanitized and truncated before it is stored.
+      responses:
+        '200':
+          description: Monitor configuration and latest run outcome.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MonitorStatusResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: The authenticated user does not have the `ADMIN` role.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                title: Forbidden
+                status: 403
+                detail: You do not have permission to perform this action
+                instance: /api/admin/monitor/status
   /api/admin/reset:
     post:
       tags: [Admin]
@@ -1297,6 +1372,7 @@ components:
         - lowStockCount
         - outOfStockCount
         - totalMovements
+        - trendDays
         - stockByCategory
         - movementTrend
         - lowStockProducts
@@ -1318,6 +1394,10 @@ components:
           type: integer
         totalMovements:
           type: integer
+        trendDays:
+          type: integer
+          description: Width of `movementTrend` in UTC days: 7, 14, 30, or 90.
+          example: 14
         stockByCategory:
           type: array
           items:
@@ -1337,7 +1417,7 @@ components:
                 type: number
         movementTrend:
           type: array
-          description: One entry per UTC day for the last 14 days, oldest first.
+          description: One entry per UTC day for the requested `days` window, oldest first, ending today.
           items:
             type: object
             required: [date, unitsIn, unitsOut, adjustmentUnits]
@@ -1376,9 +1456,250 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/StockMovement'
+    AnalyticsInventoryHealth:
+      type: object
+      required: [skuCount, unitsOnHand, stockValue, lowStockCount, outOfStockCount]
+      properties:
+        skuCount:
+          type: integer
+          format: int64
+        unitsOnHand:
+          type: integer
+          format: int64
+        stockValue:
+          type: number
+          description: On-hand units multiplied by unit price, rounded to two decimals.
+        lowStockCount:
+          type: integer
+          format: int64
+        outOfStockCount:
+          type: integer
+          format: int64
+    AnalyticsMovementSummary:
+      type: object
+      required: [unitsIn, unitsOut, adjustmentUnits, netChange, averageDailyOutbound]
+      properties:
+        unitsIn:
+          type: integer
+          format: int64
+        unitsOut:
+          type: integer
+          format: int64
+        adjustmentUnits:
+          type: integer
+          format: int64
+          description: Total absolute adjustment units, so shrinkage and surplus both count.
+        netChange:
+          type: integer
+          format: int64
+          description: Signed change across stock in, stock out, and signed adjustments.
+        averageDailyOutbound:
+          type: number
+          description: Units out divided by the window length, rounded to two decimals.
+        daysOfCover:
+          type: number
+          nullable: true
+          description: On-hand units divided by average daily outbound, rounded to two decimals. Omitted when no units went out in the window.
+    AbcClassification:
+      type: string
+      enum: [A, B, C]
+    AnalyticsAbcBucket:
+      type: object
+      required: [classification, skuCount, unitsOnHand, stockValue, valueSharePercent]
+      properties:
+        classification:
+          $ref: '#/components/schemas/AbcClassification'
+        skuCount:
+          type: integer
+          format: int64
+        unitsOnHand:
+          type: integer
+          format: int64
+        stockValue:
+          type: number
+        valueSharePercent:
+          type: number
+    AnalyticsProductValueRow:
+      type: object
+      required:
+        - productId
+        - sku
+        - name
+        - categoryName
+        - quantityOnHand
+        - unitPrice
+        - stockValue
+        - valueSharePercent
+      properties:
+        productId:
+          type: integer
+          format: int64
+        sku:
+          type: string
+        name:
+          type: string
+        categoryName:
+          type: string
+        supplierName:
+          type: string
+          nullable: true
+          description: Omitted when the product has no supplier.
+        quantityOnHand:
+          type: integer
+        unitPrice:
+          type: number
+        stockValue:
+          type: number
+        valueSharePercent:
+          type: number
+    AnalyticsProductMovementRow:
+      type: object
+      required:
+        - productId
+        - sku
+        - name
+        - categoryName
+        - quantityOnHand
+        - unitsIn
+        - unitsOut
+        - netChange
+        - daysOfCover
+      properties:
+        productId:
+          type: integer
+          format: int64
+        sku:
+          type: string
+        name:
+          type: string
+        categoryName:
+          type: string
+        quantityOnHand:
+          type: integer
+        unitsIn:
+          type: integer
+          format: int64
+        unitsOut:
+          type: integer
+          format: int64
+        netChange:
+          type: integer
+          format: int64
+        daysOfCover:
+          type: number
+          description: On-hand units divided by average daily outbound, rounded to two decimals.
+    AnalyticsDormantStock:
+      type: object
+      required: [skuCount, unitsOnHand, stockValue, topProducts]
+      properties:
+        skuCount:
+          type: integer
+          format: int64
+        unitsOnHand:
+          type: integer
+          format: int64
+        stockValue:
+          type: number
+        topProducts:
+          type: array
+          description: Top five dormant SKUs by stock value.
+          items:
+            $ref: '#/components/schemas/AnalyticsProductValueRow'
+    AnalyticsCategoryConcentration:
+      type: object
+      required: [categoryId, categoryName, skuCount, unitsOnHand, stockValue, valueSharePercent]
+      properties:
+        categoryId:
+          type: integer
+          format: int64
+        categoryName:
+          type: string
+        skuCount:
+          type: integer
+          format: int64
+        unitsOnHand:
+          type: integer
+          format: int64
+        stockValue:
+          type: number
+        valueSharePercent:
+          type: number
+    AnalyticsSupplierConcentration:
+      type: object
+      required: [supplierName, skuCount, unitsOnHand, stockValue, valueSharePercent]
+      properties:
+        supplierId:
+          type: integer
+          format: int64
+          nullable: true
+          description: Omitted for the synthetic `Unassigned` bucket.
+        supplierName:
+          type: string
+        skuCount:
+          type: integer
+          format: int64
+        unitsOnHand:
+          type: integer
+          format: int64
+        stockValue:
+          type: number
+        valueSharePercent:
+          type: number
+    InventoryAnalytics:
+      type: object
+      required:
+        - windowDays
+        - asOfDate
+        - inventory
+        - movement
+        - abc
+        - dormantStock
+        - topValueProducts
+        - topOutboundProducts
+        - categoryConcentration
+        - supplierConcentration
+      properties:
+        windowDays:
+          type: integer
+          enum: [30, 90, 365]
+        asOfDate:
+          type: string
+          format: date
+          description: UTC calendar day the snapshot was taken.
+        inventory:
+          $ref: '#/components/schemas/AnalyticsInventoryHealth'
+        movement:
+          $ref: '#/components/schemas/AnalyticsMovementSummary'
+        abc:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalyticsAbcBucket'
+        dormantStock:
+          $ref: '#/components/schemas/AnalyticsDormantStock'
+        topValueProducts:
+          type: array
+          description: Top five SKUs by stock value.
+          items:
+            $ref: '#/components/schemas/AnalyticsProductValueRow'
+        topOutboundProducts:
+          type: array
+          description: Top five SKUs by units out in the window; empty when no outbound movements exist.
+          items:
+            $ref: '#/components/schemas/AnalyticsProductMovementRow'
+        categoryConcentration:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalyticsCategoryConcentration'
+        supplierConcentration:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalyticsSupplierConcentration'
     NotificationStatus:
       type: string
-      enum: [UNREAD, READ]
+      enum: [UNREAD, READ, RESOLVED]
+      description: |
+        Lifecycle state of an alert. `RESOLVED` alerts were cleared automatically
+        when stock recovered above the product's minimum level.
     NotificationType:
       type: string
       enum: [LOW_STOCK]
@@ -1429,6 +1750,11 @@ components:
           type: string
           format: date-time
           nullable: true
+        resolvedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: When stock recovered above the minimum level and the alert was resolved.
     NotificationPage:
       allOf:
         - $ref: '#/components/schemas/Page'
@@ -1750,6 +2076,71 @@ components:
           type: integer
           format: int64
           description: User accounts kept by the reset (the administrator login remains usable).
+    MonitorRunOutcome:
+      type: string
+      enum: [SUCCESS, FAILED]
+    MonitorRunStatus:
+      type: object
+      required:
+        - runNumber
+        - startedAt
+        - finishedAt
+        - durationMs
+        - evaluated
+        - created
+        - resolved
+        - skipped
+        - outcome
+      properties:
+        runNumber:
+          type: integer
+          format: int64
+          description: Monotonic pass counter for this API process.
+        startedAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+        durationMs:
+          type: integer
+          format: int64
+        evaluated:
+          type: integer
+        created:
+          type: integer
+        resolved:
+          type: integer
+        skipped:
+          type: integer
+        outcome:
+          $ref: '#/components/schemas/MonitorRunOutcome'
+        errorMessage:
+          type: string
+          nullable: true
+          description: Sanitized failure summary (at most 240 characters); only present when `outcome` is `FAILED`.
+    MonitorStatusResponse:
+      type: object
+      required: [enabled, intervalMs, initialDelayMs, totalRuns]
+      properties:
+        enabled:
+          type: boolean
+          description: Whether the scheduled monitor is active in this deployment.
+        intervalMs:
+          type: integer
+          format: int64
+        initialDelayMs:
+          type: integer
+          format: int64
+        totalRuns:
+          type: integer
+          format: int64
+          description: Number of completed monitor passes in this API process.
+        lastRun:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/MonitorRunStatus'
+          description: Latest completed pass; omitted until the first pass has finished.
     Health:
       type: object
       required: [status]

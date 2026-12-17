@@ -1212,6 +1212,7 @@
                   "  pm.response.to.have.status(200);",
                   "  const body = pm.response.json();",
                   "  pm.expect(body.totalProducts).to.be.at.least(2);",
+                  "  pm.expect(body.trendDays).to.eql(14);",
                   "  pm.expect(body.stockByCategory).to.be.an('array');",
                   "  pm.expect(body.movementTrend).to.be.an('array').with.lengthOf(14);",
                   "  pm.expect(body.lowStockProducts).to.be.an('array');",
@@ -1226,6 +1227,140 @@
             "header": [],
             "url": "{{baseUrl}}/api/dashboard/summary",
             "description": "Requires at least the two demo products created in the Products folder."
+          }
+        },
+        {
+          "name": "Get dashboard summary (90-day trend)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK dashboard summary with 90-day trend', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.trendDays).to.eql(90);",
+                  "  pm.expect(body.movementTrend).to.be.an('array').with.lengthOf(90);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/dashboard/summary?days=90",
+            "description": "Uses the URL-driven trend window selector on the dashboard."
+          }
+        },
+        {
+          "name": "Get dashboard summary – invalid days (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Validation failed for unsupported trend window', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.title).to.eql('Validation failed');",
+                  "  pm.expect(body.errors.days).to.include('90');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/dashboard/summary?days=15"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Analytics",
+      "item": [
+        {
+          "name": "Get inventory analytics",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK inventory analytics', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.windowDays).to.eql(90);",
+                  "  pm.expect(body.asOfDate).to.be.a('string');",
+                  "  pm.expect(body.inventory.skuCount).to.be.a('number');",
+                  "  pm.expect(body.abc).to.be.an('array').with.lengthOf(3);",
+                  "  pm.expect(body.dormantStock.topProducts).to.be.an('array').with.length.at.most(5);",
+                  "  pm.expect(body.topValueProducts).to.be.an('array').with.length.at.most(5);",
+                  "  pm.expect(body.topOutboundProducts).to.be.an('array').with.length.at.most(5);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/analytics/inventory?window=90",
+            "description": "Returns the 90-day default inventory analytics read model used by the /analytics page."
+          }
+        },
+        {
+          "name": "Get inventory analytics (30-day window)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK 30-day inventory analytics', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.windowDays).to.eql(30);",
+                  "  pm.expect(body.abc.map((bucket) => bucket.classification)).to.eql(['A', 'B', 'C']);",
+                  "  pm.expect(body.categoryConcentration).to.be.an('array');",
+                  "  pm.expect(body.supplierConcentration).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/analytics/inventory?window=30"
+          }
+        },
+        {
+          "name": "Get inventory analytics – invalid window (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Validation failed for unsupported analytics window', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.title).to.eql('Validation failed');",
+                  "  pm.expect(body.errors.window).to.include('30');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/analytics/inventory?window=60"
           }
         }
       ]
@@ -1282,6 +1417,32 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/api/notifications?status=UNREAD&page=0&size=20"
+          }
+        },
+        {
+          "name": "List resolved notifications",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK resolved notifications', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.response.json().content.forEach(function (item) {",
+                  "    pm.expect(item.status).to.eql('RESOLVED');",
+                  "    pm.expect(item.resolvedAt).to.be.a('string');",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/notifications?status=RESOLVED&page=0&size=20",
+            "description": "Resolved alerts appear after stock recovers above the minimum level through a committed stock movement or the scheduled monitor pass."
           }
         },
         {
@@ -1785,6 +1946,36 @@
             "header": [],
             "url": "{{baseUrl}}/api/admin/reset",
             "description": "Administrator-only (`ADMIN` role) destructive maintenance call with no request body. Deletes all demand history, notifications, report jobs, stock movements, products, suppliers, and categories in one transaction and restarts their identity sequences at 1. User accounts and Flyway history are kept, so the current token remains valid. Returns `403` for non-admin users and `409` problem+json while any report job is `PENDING` or `PROCESSING`."
+          }
+        },
+        {
+          "name": "Get stock monitor status (admin only)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK stock monitor status', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.enabled).to.be.a('boolean');",
+                  "  pm.expect(body.intervalMs).to.be.a('number').and.above(0);",
+                  "  pm.expect(body.initialDelayMs).to.be.a('number').and.at.least(0);",
+                  "  pm.expect(body.totalRuns).to.be.a('number').and.at.least(0);",
+                  "  if (body.lastRun) {",
+                  "    pm.expect(['SUCCESS', 'FAILED']).to.include(body.lastRun.outcome);",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/monitor/status",
+            "description": "Administrator-only (`ADMIN` role) configuration summary and latest in-memory monitor pass. Run counts reset when the backend restarts. Returns `403` for non-admin users."
           }
         }
       ]

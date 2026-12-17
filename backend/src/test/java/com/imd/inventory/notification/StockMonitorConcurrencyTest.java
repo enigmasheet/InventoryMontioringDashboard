@@ -71,6 +71,7 @@ class StockMonitorConcurrencyTest {
 		assertThat(results).hasSize(workers).doesNotContainNull();
 		assertThat(results).allSatisfy(result -> assertThat(result.evaluated()).isEqualTo(3));
 		assertThat(results.stream().mapToInt(MonitorRunResult::created).sum()).isEqualTo(3);
+		assertThat(results.stream().mapToInt(MonitorRunResult::resolved).sum()).isZero();
 		assertThat(results.stream().mapToInt(MonitorRunResult::skipped).sum())
 				.isEqualTo(workers * 3 - 3);
 
@@ -90,7 +91,7 @@ class StockMonitorConcurrencyTest {
 				});
 
 		// A subsequent single run has nothing new to insert.
-		assertThat(stockMonitorService.run()).isEqualTo(new MonitorRunResult(3, 0, 3));
+		assertThat(stockMonitorService.run()).isEqualTo(new MonitorRunResult(3, 0, 0, 3));
 		assertThat(notificationRepository.count()).isEqualTo(3);
 	}
 

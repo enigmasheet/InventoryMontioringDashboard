@@ -16,6 +16,6 @@ public final class NotificationMapper {
 		return new NotificationResponse(notification.getId(), product.getId(), product.getSku(), product.getName(),
 				notification.getType(), severity, notification.getStatus(), notification.getMessage(),
 				notification.getQuantity(), notification.getThreshold(), notification.getCreatedAt(),
-				notification.getReadAt());
+				notification.getReadAt(), notification.getResolvedAt());
 	}
 }

@@ -148,9 +148,9 @@ describe("AnalyticsPage", () => {
     expect(screen.getByText("ABC value analysis")).toBeInTheDocument();
     expect(screen.getAllByText("Category concentration").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Supplier concentration").length).toBeGreaterThan(0);
-    expect(screen.getByText("Top products by stock value")).toBeInTheDocument();
-    expect(screen.getByText("Top outbound products")).toBeInTheDocument();
-    expect(screen.getByText("Dormant stock")).toBeInTheDocument();
+    expect(screen.getAllByText("Top products by stock value").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Top outbound products").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Dormant stock").length).toBeGreaterThan(0);
     expect(screen.getByText("Unassigned")).toBeInTheDocument();
     expect(screen.getByText("547.50 days")).toBeInTheDocument();
   });

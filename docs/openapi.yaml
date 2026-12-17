@@ -1396,7 +1396,7 @@ components:
           type: integer
         trendDays:
           type: integer
-          description: Width of `movementTrend` in UTC days: 7, 14, 30, or 90.
+          description: "Width of `movementTrend` in UTC days: 7, 14, 30, or 90."
           example: 14
         stockByCategory:
           type: array

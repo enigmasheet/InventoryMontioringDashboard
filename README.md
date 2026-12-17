@@ -11,10 +11,10 @@ so browser JavaScript never sees the token.
 
 ## Current status
 
-**All phases complete (Phases 0–14).**
+**All phases complete (Phases 0–16).**
 
 - **Foundations** — Docker Compose PostgreSQL 18, Spring Boot 4.2 / Java 25
-  target, Flyway `V1`/`V2` schema with Hibernate validation, BCrypt admin
+  target, Flyway `V1`–`V4` schema with Hibernate validation, BCrypt admin
   seeding, JWT authentication, and RFC 9457 Problem Details error responses.
 - **Master data** — category, supplier, and product CRUD with validation,
   search/filter/pagination, case-insensitive uniqueness, protected deletion,
@@ -23,13 +23,24 @@ so browser JavaScript never sees the token.
   guarded by row-level pessimistic locking inside transactions, with an
   immutable previous/new quantity ledger and history filters.
 - **Dashboard** — KPI cards (products, units on hand, stock value, low-stock
-  count), a 14-day UTC movement-trend chart, category stock chart, low-stock
-  table, and recent movements.
+  count), a URL-driven UTC movement-trend window (`days=7|14|30|90`, default
+  `14`) with a matching selector, category stock chart, low-stock table, and
+  recent movements.
+- **Inventory analytics** — `GET /api/analytics/inventory?window=30|90|365`
+  (default `90`) returns stock value, low/out-of-stock counts, movement totals
+  and average daily outbound, days of cover, ABC value classification, dormant
+  stock, the top five SKUs by stock value and outbound units, and
+  category/supplier concentration. `/analytics` is a server-rendered page with
+  URL-driven window links, an ABC chart/table, concentration tables, rankings,
+  and an empty state.
 - **Alerts and notifications** — Strategy-pattern alert rules (out-of-stock
   takes precedence over low-stock), persisted notifications with a partial
   unique index limiting one unread alert per product, a scheduled stock monitor
-  (60 seconds by default), read/unread filters, mark-as-read and mark-all-read,
-  and a shell unread badge.
+  (60 seconds by default), automatic resolution (`RESOLVED` with `resolvedAt`)
+  when stock recovers above the product's minimum level, re-alerting only after
+  a new stock change, All/Unread/Read/Resolved filters, mark-as-read and
+  mark-all-read, a shell unread badge, and an ADMIN-only latest monitor-run card
+  on `/notifications`.
 - **Asynchronous reports** — inventory summary, stock movements, and low-stock
   CSV reports generated on a bounded `ThreadPoolExecutor` with
   `CompletableFuture`; `POST /api/reports` returns `202` immediately,
@@ -62,10 +73,9 @@ so browser JavaScript never sees the token.
   (`POST /api/admin/reset`) truncates every business table, restarts identity
   sequences at 1, keeps users/Flyway history, rejects with `409` while a report
   job is active, and can optionally reload the 9-SKU sample afterwards.
-- **Hardening, tests, and docs** — 146 backend tests (including concurrency
-  tests), 151 frontend Jest tests across 23 suites, security/performance
-  review, CI workflow, OpenAPI contract, Postman collection, diagrams,
-  deployment notes, and screenshots.
+- **Hardening, tests, and docs** — 164 backend tests, 200 frontend
+  Jest tests across 30 suites, security/performance review, CI workflow, OpenAPI
+  contract, Postman collection, diagrams, deployment notes, and screenshots.
 
 See [docs/PHASES.md](docs/PHASES.md) for the full phase tracker, acceptance
 criteria, verification log, and update history.
@@ -152,16 +162,17 @@ Key design choices:
 ├── backend/                    # Spring Boot REST API
 │   ├── src/main/java/          # Controllers, services, repositories, security, reports, forecast
 │   ├── src/main/resources/
-│   │   └── db/migration/       # Flyway V1__init.sql, V2__products_sku_lower_unique.sql, V3__demand_forecast.sql
-│   └── src/test/java/          # 146 unit/integration/concurrency tests
+│   │   └── db/migration/       # Flyway V1__init.sql, V2__products_sku_lower_unique.sql,
+│   │                           # V3__demand_forecast.sql, V4__notification_lifecycle.sql
+│   └── src/test/java/          # Backend unit/integration/concurrency tests
 ├── frontend/                   # Next.js App Router application
 │   ├── public/sample-demand-history.csv  # Sample import file (9 SKUs, 3 categories, 60 months)
-│   ├── src/app/                # Login, dashboard, categories, suppliers, products,
-│   │                           # stock, notifications, reports, forecast, download proxy,
-│   │                           # demo-data Server Actions
+│   ├── src/app/                # Login, dashboard, analytics, categories, suppliers,
+│   │                           # products, stock, notifications, reports, forecast,
+│   │                           # download proxy, demo-data Server Actions
 │   ├── src/lib/                # Server-only API client, session cookie, formatting,
 │   │                           # shared demand CSV generator
-│   ├── src/__tests__/ + lib/__tests__/  # 23 Jest suites, 151 tests
+│   ├── src/__tests__/ + lib/__tests__/  # 30 Jest suites, 200 tests
 │   └── jest.config.mjs         # Jest via next/jest
 ├── scripts/
 │   └── verify-docs.mjs         # OpenAPI/controller/Postman drift validation
@@ -339,11 +350,12 @@ uses zero-based `page`, `size` (default 20, max 100; reports default 10), and
 | Suppliers | `GET/POST /api/suppliers`, `GET/PUT/DELETE /api/suppliers/{id}` |
 | Products | `GET/POST /api/products`, `GET/PUT/DELETE /api/products/{id}` |
 | Stock | `GET/POST /api/stock-movements` |
-| Dashboard | `GET /api/dashboard/summary` |
-| Notifications | `GET /api/notifications`, `GET /api/notifications/unread-count`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all` |
+| Dashboard | `GET /api/dashboard/summary?days=7|14|30|90` (default `14`) |
+| Analytics | `GET /api/analytics/inventory?window=30|90|365` (default `90`) |
+| Notifications | `GET /api/notifications` (`status=UNREAD|READ|RESOLVED`), `GET /api/notifications/unread-count`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all` |
 | Reports | `POST /api/reports` (`202`), `GET /api/reports`, `GET /api/reports/{id}`, `GET /api/reports/{id}/download` |
 | Forecast | `POST /api/forecast/import` (multipart `file`), `GET /api/forecast?months=1..24&granularity=WEEKLY|MONTHLY|QUARTERLY|YEARLY` (defaults 12, `MONTHLY`) |
-| Admin | `POST /api/admin/reset` (`ADMIN` role only; clears business data, restarts ids, keeps users) |
+| Admin | `POST /api/admin/reset` and `GET /api/admin/monitor/status` (`ADMIN` role only) |
 | Actuator | `GET /actuator/health` (public, status only), `GET /actuator/info` (authenticated, `{}`) |
 
 Error responses on `/api/**` are RFC 9457 `application/problem+json` with
@@ -351,15 +363,17 @@ Error responses on `/api/**` are RFC 9457 `application/problem+json` with
 map for validation/business failures.
 
 - **OpenAPI contract:** [docs/openapi.yaml](docs/openapi.yaml) — OpenAPI 3.0.3,
-  22 paths / 33 operations (31 API operations matching the controllers plus the
-  two actuator endpoints) with 49 resolved schema/response references.
+  24 paths / 35 operations (33 API operations matching the controllers plus the
+  two actuator endpoints) with 62 resolved schema/response references.
 - **Postman collection:** [docs/MCS313.postman_collection.json](docs/MCS313.postman_collection.json)
-  — 11 folders and 59 requests with test scripts; set the `password` collection
+  — 12 folders and 66 requests with test scripts; set the `password` collection
   variable and run **Auth → Login** first to capture the JWT for later
   requests. The Forecast folder imports `docs/sample-demand-history.csv`
   (run Postman from the repository root or re-select the file), checks monthly
   and quarterly forecasts plus invalid months/granularity `400` responses; the
-  Admin folder resets the demo workspace (`POST /api/admin/reset`).
+  Analytics folder covers 30/90-day windows and invalid-window `400`; the
+  Notifications folder includes a resolved-alert request; the Admin folder
+  resets the demo workspace and reads the admin-only monitor status.
 
 ### Demand history CSV import and forecast
 
@@ -451,22 +465,73 @@ reset panels, making repeatable demos and clean resets possible without scripts:
   `403`. The optional **Load the 9-SKU sample after reset** checkbox imports
   the default generated sample after the reset and reports a partial-success
   warning if that follow-up import fails. Success revalidates `/forecast`,
-  `/forecast/import`, `/forecast/generate`, `/dashboard`, and the other
-  workspace routes.
+  `/forecast/import`, `/forecast/generate`, `/dashboard`, `/analytics`, and the
+  other workspace routes.
+
+### Analytics, dashboard trend window, alert lifecycle, and monitor status
+
+- **Inventory analytics (`GET /api/analytics/inventory`):** `window` accepts
+  `30`, `90` (default), or `365` UTC calendar days including today; anything
+  else returns `400` ProblemDetail with an `errors.window` message. The response
+  includes `windowDays`, `asOfDate`, an inventory snapshot (SKUs, units on
+  hand, stock value, low-stock and out-of-stock counts), movement totals
+  (`unitsIn`, `unitsOut`, absolute `adjustmentUnits`, `netChange`,
+  `averageDailyOutbound`, and `daysOfCover` which is omitted when there was no
+  outbound movement), ABC buckets, dormant stock plus its top five SKUs, top
+  five SKUs by stock value and by outbound units, and category and supplier
+  concentration (products without a supplier are grouped as `Unassigned`).
+  ABC classification sorts SKUs by stock value descending and assigns A while
+  cumulative value before the SKU is below 80%, B below 95%, and C otherwise;
+  when total stock value is zero every SKU is C. Monetary values, shares,
+  averages, and days of cover are rounded to two decimals and computed before
+  rounding. The `/analytics` page is linked under **Overview** in the sidebar
+  and reads its window from `/analytics?window=30|90|365`.
+- **Dashboard trend window (`GET /api/dashboard/summary?days=…`):** `days`
+  accepts `7`, `14` (default), `30`, or `90`; anything else returns `400`
+  ProblemDetail with `errors.days`. The response adds `trendDays` alongside the
+  existing fields, and `movementTrend` contains one entry per UTC day in that
+  window, oldest first, ending today. `/dashboard?days=30` drives the trend
+  selector links and chart labels; unsupported or repeated URL values fall back
+  to the default.
+- **Alert lifecycle:** Flyway `V4__notification_lifecycle.sql` adds `RESOLVED`
+  to the notification status check constraint, a nullable `resolved_at`
+  timestamp, and an index on `(product_id, status)` while keeping the partial
+  unique index for one active `UNREAD` alert per product. Stock movement
+  recording reconciles alerts inside the same transaction under a product row
+  lock: moving above the minimum resolves every active (`UNREAD`/`READ`) alert
+  with `resolvedAt` set, and moving into a low/out-of-stock state creates a new
+  alert unless the latest alert is already unread or the product has not
+  changed since that alert. The scheduled monitor evaluates low-stock products
+  plus products with active alerts, so recovery is also detected without a
+  movement. The Notifications UI adds a **Resolved** filter with a resolved
+  badge and timestamp, and `Notification` responses include `resolvedAt`.
+- **Admin monitor status (`GET /api/admin/monitor/status`):** `ADMIN` role only
+  (`403` for staff, `401` without a token). Returns `enabled`, `intervalMs`,
+  `initialDelayMs`, `totalRuns`, and the latest completed run (number, start/
+  finish timestamps, duration, evaluated/created/resolved/skipped counts,
+  outcome, and a sanitized error message of at most 240 characters when the
+  run failed). Counts are held in memory and reset when the backend restarts.
+  Administrators see a **Stock monitor** card on `/notifications`; non-admin
+  users never request or render it, and if the status call fails the alert feed
+  still renders.
 
 ## Testing and quality gates
 
-Final verification run on 2026-12-16:
+Final verification run on 2026-12-17:
 
 | Check | Command | Result |
 |---|---|---|
-| Backend tests | `cd backend; .\mvnw.cmd --batch-mode --no-transfer-progress test` | `BUILD SUCCESS` — 146 tests, 0 failures, 0 errors |
+| Backend tests | `cd backend; .\mvnw.cmd --batch-mode --no-transfer-progress test` | `BUILD SUCCESS` — 164 tests, 0 failures, 0 errors |
 | Frontend lint | `cd frontend; npm run lint` | Exit code 0 |
 | Frontend type check | `cd frontend; npm run typecheck` | Exit code 0 (TypeScript 7 compiler) |
-| Frontend tests | `cd frontend; npm test -- --ci` | 23 suites, 151 tests passed |
-| Frontend production build | `cd frontend; npm run build` | Exit code 0; 15 pages generated (also verified with `.env.local` removed and `API_URL` unset) |
-| Documentation validation | `cd frontend; npm run verify:docs` | OpenAPI parsed, 22 paths / 33 operations (31 API ops), 49 refs resolved; Postman JSON/scripts valid (11 folders, 59 requests, 59 scripts, 16 template vars) |
-| Live smoke test | Node script + `agent-browser` against running backend and production Next.js server | 14/14 demo/reset API + SSR checks passed (generator parity, login, unauthenticated reset `401`, admin reset idempotency, 9-SKU/540-row generated CSV import, reset deleting 9 products / 3 categories / 7 suppliers / 540 demand rows while preserving users, empty-state SSR, `/login` redirect). Browser flow verified deterministic preview, local download status, 60-month (540 rows) and 12-month (108 rows) generate & import, reset confirmation gating, and reset returning checkboxes to unchecked with the button disabled. Workspace left empty afterwards |
+| Frontend tests | `cd frontend; npm test -- --ci` | 30 suites, 200 tests passed |
+| Frontend production build | `cd frontend; npm run build` | Exit code 0; `/analytics` compiled as a dynamic route (15 app routes in the route table) |
+| Documentation validation | `cd frontend; npm run verify:docs` | OpenAPI parsed, 24 paths / 35 operations (33 API ops), 62 refs resolved; Postman JSON/scripts valid (12 folders, 66 requests, 66 scripts, 16 template vars) |
+
+The 14-check live smoke test (generator parity, login, reset idempotency,
+generate/import, empty-state SSR, browser flows) was executed on 2026-12-16
+against the Phase 15 production build; it was not rerun for the Phase 16
+monitoring and analytics additions.
 
 Backend integration tests run against the separate `imd_test` database on
 `localhost:5433` (created by `docker/init/01-create-test-database.sql` or by the

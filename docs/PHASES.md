@@ -21,10 +21,18 @@ Status values: `Pending`, `In progress`, `Done`, `Blocked`.
 | 14 | Demand CSV import and forecasting | Validated atomic CSV import (`POST /api/forecast/import`), seasonal+trend and moving-average forecasts (`GET /api/forecast`), Flyway `V3`, `/forecast` UI with chart and table, tests and docs | Done |
 | 14 (extension) | Demo data controls | Deterministic CSV generator + local download, one-click generate & import, admin-only workspace reset (`POST /api/admin/reset`) with optional sample reload, tests and docs | Done |
 | 15 | Forecast views, dashboard card, frontend hardening | Split `/forecast`, `/forecast/import`, `/forecast/generate`; granularity (`WEEKLY`/`MONTHLY`/`QUARTERLY`/`YEARLY`) via API + URL; holdout backtest MAE/MAPE; forecast CSV export, insights, methodology card, history-window filter; dashboard forecast overview card; runtime API guards, shared `apiStream`, validated `API_URL`, CSS variable chart colors | Done |
+| 16 | Monitoring and analytics improvements | Alert lifecycle (`RESOLVED`, `resolvedAt`, Flyway `V4`) with transactional reconciliation, re-alert rules, and resolved UI filter; inventory analytics API (`GET /api/analytics/inventory?window=30\|90\|365`) and `/analytics` page; dashboard `days=7\|14\|30\|90` trend window; ADMIN-only `GET /api/admin/monitor/status` and `/notifications` monitor card; tests and docs | Done |
 
 ## Current focus
 
-All phases complete (Phases 0–15). Phase 15 splits forecasting into a forecast-only
+All phases complete (Phases 0–16). Phase 16 adds the alert lifecycle
+(`RESOLVED` status, `resolvedAt`, Flyway `V4__notification_lifecycle.sql`,
+transactional reconciliation on stock movements plus scheduled-monitor
+recovery), inventory analytics (`GET /api/analytics/inventory` and `/analytics`),
+the dashboard trend window (`days=7|14|30|90`), and the ADMIN-only stock monitor
+status endpoint and notifications card.
+
+Phase 15 splits forecasting into a forecast-only
 explorer (`/forecast`) plus focused `/forecast/import` and `/forecast/generate`
 pages, adds time granularity (`WEEKLY`, `MONTHLY`, `QUARTERLY`, `YEARLY`) and
 historical holdout backtest accuracy to `GET /api/forecast`, and adds a compact
@@ -116,9 +124,32 @@ report job is active, optional post-reset sample reload).
 | 2026-12-16 | 13 | Live capture (`agent-browser`, production build, demo data) | Seeded 3 categories, 2 suppliers, 6 products, 15 stock movements (backdated across 10 days), 4 low-stock/out-of-stock notifications raised by the scheduled monitor (3 unread, 1 read), and 3 completed report jobs (inventory summary, stock movements, low stock). Captured `docs/screenshots/01-login.png`, `02-dashboard.png` (both Recharts charts rendered), `03-products.png`, `04-stock.png`, `05-notifications.png`, and `06-reports.png`. Temporary data was removed afterwards: users=1 (admin), all other tables 0, Flyway `V2`. |
 | 2026-12-16 | 13 | `.\mvnw.cmd --batch-mode --no-transfer-progress test` | `BUILD SUCCESS` — 92 tests, 0 failures, 0 errors, 0 skipped. |
 | 2026-12-16 | 13 | `npm run lint` / `npm run typecheck` / `npm test -- --ci` / `npm run build` | Exit codes 0, 0, 0, 0; Jest 6 suites / 47 tests passed; production build succeeded with dynamic routes compiled. |
+| 2026-12-17 | 16 | `.\mvnw.cmd --batch-mode --no-transfer-progress test` | `BUILD SUCCESS` — 164 tests, 0 failures, 0 errors, 0 skipped. Flyway validated 4 migrations (schema version 4). New/updated tests cover `V4` alert lifecycle (automatic resolution, resolved filter, re-alerting only after a stock change, transactional reconciliation and concurrency), dashboard `days` validation and `trendDays`, inventory analytics calculator/API (ABC rules, zero-value fallback, concentration, dormant stock, rankings, days of cover, invalid windows), `MonitorRunTracker`, `MonitorStatusApiTest` (ADMIN-only `200`, staff `403`, anonymous `401`), and security hardening for the new endpoints. |
+| 2026-12-17 | 16 | `npm run lint` / `npm run typecheck` / `npm test -- --ci` / `npm run verify:docs` | Lint exit 0 with no warnings; typecheck exit 0; Jest 30 suites / 200 tests passed; docs validation passed (OpenAPI 24 paths / 35 operations / 33 controller-matched API ops / 62 refs; Postman 12 folders / 66 requests / 66 scripts / 16 template variables). |
+| 2026-12-17 | 16 | `npm run build` | Exit code 0; `/analytics` compiled as a dynamic route alongside the existing workspace routes (15 app routes). |
 
 ## Update log
 
+- 2026-12-17 — Phase 16 completed. Added the alert lifecycle migration
+  `V4__notification_lifecycle.sql` (`RESOLVED` status, nullable `resolved_at`,
+  `(product_id, status)` index, partial unique index kept on `UNREAD`),
+  `AlertNotificationWriter` plain-`@Transactional` reconciliation with a
+  product row lock invoked inside `StockMovementService.record` and by the
+  monitor, `MonitorRunTracker`/`MonitorStatusService` with
+  `GET /api/admin/monitor/status` (`ADMIN` only), inventory analytics
+  (`GET /api/analytics/inventory?window=30|90|365`,
+  `InventoryAnalyticsCalculator`, `AnalyticsService`, `AnalyticsController`)
+  and the `/analytics` page, dashboard `GET /api/dashboard/summary?days=7|14|30|90`
+  with `trendDays`, and frontend updates (`/analytics` nav/proxy/revalidation,
+  dashboard trend selector, Notifications Resolved filter/badge/timestamp and
+  ADMIN-only monitor status card). Added Jest coverage for analytics lib/format/
+  page/window selector, dashboard lib/page/selector, notifications lifecycle
+  and admin card, side-nav analytics, proxy and demo-reset revalidation; added
+  backend tests for lifecycle, monitor status, analytics, and dashboard windows.
+  Updated OpenAPI (24 paths / 35 operations / 62 refs), Postman collection
+  (12 folders / 66 requests), `scripts/verify-docs.mjs`, README, and this
+  tracker. Verification: 164 backend tests, lint/typecheck clean, 30 Jest
+  suites / 200 tests, production build, and documentation checks pass.
 - 2026-12-16 — Phase 13 completed. Finalized `README.md` (status, features,
   architecture, environment variables, API overview, testing results, and
   documentation links), added `docs/openapi.yaml` (OpenAPI 3.0.3 covering all

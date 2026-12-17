@@ -85,9 +85,10 @@ to `production` by `next build` / `next start`, which also turns on the cookie
    schema so Flyway can create and migrate tables.
 2. Use the repository `docker-compose.yml` for a local or single-host database
    (`docker compose up -d`), or a managed PostgreSQL 18 instance in production.
-3. Flyway applies `V1__init.sql`, `V2__products_sku_lower_unique.sql`, and any
+3. Flyway applies the versioned migrations (`V1` through `V4`: init, product
+   SKU uniqueness, demand forecast history, notification lifecycle) and any
    later versioned migrations at backend startup. Never edit an applied
-   migration; add `V3__...sql` instead. Hibernate runs with
+   migration; add a new `V5__...sql` instead. Hibernate runs with
    `ddl-auto=validate`.
 4. Local tests expect a separate `imd_test` database; it is created by
    `docker/init/01-create-test-database.sql` on first container initialization.

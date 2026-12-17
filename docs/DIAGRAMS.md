@@ -5,7 +5,8 @@ and VS Code with a Mermaid preview extension.
 
 ## Entity–relationship diagram
 
-Schema created by Flyway `V1__init.sql` and `V2__products_sku_lower_unique.sql`.
+Schema created by Flyway `V1__init.sql` through `V4__notification_lifecycle.sql`
+(init, product SKU uniqueness, demand forecast history, notification lifecycle).
 Timestamps are `TIMESTAMP(6) WITH TIME ZONE` in UTC. `version` on `products` is
 the JPA optimistic-lock counter.
 
@@ -72,12 +73,13 @@ erDiagram
         BIGINT id PK
         BIGINT product_id FK "ON DELETE CASCADE"
         VARCHAR type "LOW_STOCK only (check)"
-        VARCHAR status "UNREAD or READ (check)"
+        VARCHAR status "UNREAD, READ, or RESOLVED (check)"
         VARCHAR message "max 255"
         INTEGER quantity "stock on hand at alert time"
         INTEGER threshold "minimum stock level"
         TIMESTAMPTZ created_at
         TIMESTAMPTZ read_at "nullable"
+        TIMESTAMPTZ resolved_at "nullable; set when stock recovers (V4)"
     }
 
     REPORT_JOBS {
@@ -115,7 +117,8 @@ erDiagram
 | `stock_transactions` | `ix_stock_transactions_product_created` on `(product_id, created_at DESC)` | Product ledger newest first |
 | `stock_transactions` | `ix_stock_transactions_created` on `(created_at DESC)` | Global ledger and recent activity |
 | `notifications` | unique partial `ux_notifications_active_low_stock` on `(product_id)` where `type = 'LOW_STOCK' AND status = 'UNREAD'` | At most one unread alert per product |
-| `notifications` | `ix_notifications_status_created` on `(status, created_at DESC)` | Unread/read filters and unread count |
+| `notifications` | `ix_notifications_status_created` on `(status, created_at DESC)` | Notification status filters and unread count |
+| `notifications` | `ix_notifications_product_status` on `(product_id, status)` (V4) | Active-alert lookup and resolution |
 | `report_jobs` | `ix_report_jobs_requested` on `(requested_by, created_at DESC)` | Requester history ordering |
 
 ## Use-case diagram
@@ -133,10 +136,10 @@ flowchart LR
         UC04(["Manage products<br/>(create, edit, delete, filter, search)"])
         UC05(["Record stock movement<br/>(stock in, stock out, adjustment)"])
         UC06(["Review stock ledger<br/>(filter by product / type)"])
-        UC07(["View dashboard<br/>(KPIs, 14-day trend, category stock)"])
+        UC07(["View dashboard<br/>(KPIs, 7/14/30/90-day trend, category stock)"])
         UC08(["Review low-stock products"])
         UC09(["Monitor stock levels"])
-        UC10(["View notifications<br/>(all / unread / read)"])
+        UC10(["View notifications<br/>(all / unread / read / resolved)"])
         UC11(["Mark alert read / mark all read"])
         UC12(["Request CSV report"])
         UC13(["Track report status"])

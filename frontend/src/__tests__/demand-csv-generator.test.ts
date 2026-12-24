@@ -7,16 +7,20 @@ import {
   buildDemandCsv,
   DEMAND_CSV_DEFAULT_OPTIONS,
   DEMAND_CSV_MONTH_OPTIONS,
-  DEMAND_CSV_STOCK_MONTHS,
   resolveDemandCsvOptions,
 } from "@/lib/demand-csv-generator";
 
 const REPO_ROOT = path.resolve(__dirname, "../../..");
 const DOCS_SAMPLE = path.join(REPO_ROOT, "docs", "sample-demand-history.csv");
 const PUBLIC_SAMPLE = path.join(__dirname, "../../public/sample-demand-history.csv");
+const SKU_COUNT = 14;
 
 function dataRows(content: string): string[] {
   return content.trimEnd().split("\n").slice(1);
+}
+
+function parsedRows(content: string): string[][] {
+  return dataRows(content).map((row) => row.split(","));
 }
 
 function rowFor(rows: string[][], sku: string, date: string): string[] {
@@ -28,106 +32,170 @@ function rowFor(rows: string[][], sku: string, date: string): string[] {
 }
 
 describe("demand CSV generator", () => {
-  it("reproduces the bundled 9-SKU, 540-row sample byte for byte by default", () => {
+  it("reproduces the bundled 14-SKU, 840-row sample byte for byte by default", () => {
     const generated = buildDemandCsv();
 
     expect(generated.options).toEqual(DEMAND_CSV_DEFAULT_OPTIONS);
     expect(generated.filename).toBe("demand-history-2026-12.csv");
     expect(generated.stats).toEqual({
-      skuCount: 9,
-      categories: ["Beverages", "Snacks", "Personal Care"],
-      supplierCount: 7,
-      rows: 540,
+      skuCount: 14,
+      categories: ["Beverages", "Snacks", "Pantry", "Household", "Personal Care"],
+      supplierCount: 10,
+      rows: 840,
       months: 60,
       startMonth: "2022-01",
       endMonth: "2026-12",
-      stockSkus: 9,
-      stockMovements: 209,
-      closingStockUnits: 2435,
-      closingStockValue: 9691,
-      lowStockSkus: 3,
+      stockSkus: 14,
+      stockMovements: 1362,
+      closingStockUnits: 4702,
+      closingStockValue: 18014.05,
+      lowStockSkus: 2,
       outOfStockSkus: 1,
       dormantSkus: 1,
     });
     expect(generated.content).toBe(fs.readFileSync(DOCS_SAMPLE, "utf8"));
     expect(generated.content).toBe(fs.readFileSync(PUBLIC_SAMPLE, "utf8"));
-    expect(Buffer.byteLength(generated.content, "utf8")).toBe(41382);
+    expect(Buffer.byteLength(generated.content, "utf8")).toBe(68781);
   });
 
-  it("writes the stock ledger columns in the header and leaves old months blank", () => {
+  it("writes stock ledger columns for every generated month", () => {
     const generated = buildDemandCsv();
     const [header, ...rows] = generated.content.trimEnd().split("\n");
 
     expect(header).toBe(
       "sku,date,demand_qty,product_name,category,unit_price,supplier,minimum_stock_level,stock_in_qty,stock_out_qty",
     );
+    expect(rows).toHaveLength(840);
 
-    const parsed = rows.map((row) => row.split(","));
-    const firstSeededMonthIndex = 60 - DEMAND_CSV_STOCK_MONTHS;
-    expect(parsed[firstSeededMonthIndex * 9][1]).toBe("2025-12-01");
-
-    for (const [index, cells] of parsed.entries()) {
-      const monthIndex = Math.floor(index / 9);
-      if (monthIndex < firstSeededMonthIndex) {
-        expect(cells[8]).toBe("");
-        expect(cells[9]).toBe("");
-      } else {
-        expect(cells[8]).toMatch(/^\d+$/);
-        expect(cells[9]).toMatch(/^\d+$/);
-      }
+    for (const row of rows) {
+      const cells = row.split(",");
+      expect(cells).toHaveLength(10);
+      expect(cells[8]).toMatch(/^\d+$/);
+      expect(cells[9]).toMatch(/^\d+$/);
     }
   });
 
-  it("closes every seeded SKU at its target stock and models dormant and empty SKUs", () => {
+  it("keeps parser invariants and produces varied, realistic inventory behaviour", () => {
     const generated = buildDemandCsv();
-    const rows = dataRows(generated.content).map((row) => row.split(","));
+    const rows = parsedRows(generated.content);
     const balances = new Map<string, number>();
+    const metadata = new Map<string, string>();
+    const prices = new Set<number>();
+    const minimums = new Set<number>();
+    const belowMinimumMonths = new Map<string, number>();
+    const stockInMonths = new Map<string, number>();
 
     for (const cells of rows) {
-      const sku = cells[0];
-      const next =
-        (balances.get(sku) ?? 0) + Number(cells[8] || 0) - Number(cells[9] || 0);
-      expect(next).toBeGreaterThanOrEqual(0);
-      balances.set(sku, next);
+      const [
+        sku,
+        date,
+        demandText,
+        name,
+        category,
+        priceText,
+        supplier,
+        minimumText,
+        stockInText,
+        stockOutText,
+      ] = cells;
+      expect(date).toMatch(/^\d{4}-(0[1-9]|1[0-2])-01$/);
+      const demand = Number(demandText);
+      const stockIn = Number(stockInText);
+      const stockOut = Number(stockOutText);
+      const minimum = Number(minimumText);
+      expect(Number.isInteger(demand) && demand >= 0).toBe(true);
+      expect(Number.isInteger(stockIn) && stockIn >= 0).toBe(true);
+      expect(Number.isInteger(stockOut) && stockOut >= 0).toBe(true);
+      expect(priceText).toMatch(/^\d+\.\d{2}$/);
+      expect(cells).toHaveLength(10);
+
+      const signature = [name, category, priceText, supplier, minimumText].join("|");
+      if (metadata.has(sku)) {
+        expect(metadata.get(sku)).toBe(signature);
+      } else {
+        metadata.set(sku, signature);
+      }
+      prices.add(Number(priceText));
+      minimums.add(minimum);
+
+      const balance = (balances.get(sku) ?? 0) + stockIn - stockOut;
+      expect(balance).toBeGreaterThanOrEqual(0);
+      balances.set(sku, balance);
+
+      if (balance < minimum) {
+        belowMinimumMonths.set(sku, (belowMinimumMonths.get(sku) ?? 0) + 1);
+      }
+      if (stockIn > 0) {
+        stockInMonths.set(sku, (stockInMonths.get(sku) ?? 0) + 1);
+      }
     }
 
+    expect(metadata.size).toBe(SKU_COUNT);
+    expect(Math.min(...prices)).toBe(0.95);
+    expect(Math.max(...prices)).toBe(18.5);
+    expect(minimums.size).toBeGreaterThanOrEqual(10);
+
     expect(Object.fromEntries(balances)).toEqual({
-      "BEV-001": 520,
-      "BEV-002": 70,
-      "BEV-003": 180,
-      "SNK-001": 55,
-      "SNK-002": 310,
+      "BEV-001": 189,
+      "BEV-002": 344,
+      "BEV-003": 744,
+      "BEV-004": 269,
+      "SNK-001": 358,
+      "SNK-002": 1123,
       "SNK-003": 0,
-      "PC-001": 360,
-      "PC-002": 420,
-      "PC-003": 520,
+      "PAN-001": 461,
+      "PAN-002": 99,
+      "HSH-001": 281,
+      "HSH-002": 149,
+      "HSH-003": 392,
+      "PC-001": 177,
+      "PC-002": 116,
     });
 
-    // First seeded month stocks up to the closing target, then replenishes outbound units.
-    const colaFirst = rowFor(rows, "BEV-001", "2025-12-01");
-    expect(Number(colaFirst[8])).toBe(Number(colaFirst[2]) + 520);
-    expect(Number(colaFirst[9])).toBe(Number(colaFirst[2]));
-    const colaNext = rowFor(rows, "BEV-001", "2026-01-01");
-    expect(Number(colaNext[8])).toBe(Number(colaNext[2]));
-    expect(Number(colaNext[9])).toBe(Number(colaNext[2]));
+    // Sawtooth replenishment: standard SKUs reorder repeatedly over the window.
+    expect(stockInMonths.get("BEV-001")).toBeGreaterThan(10);
+    expect(stockInMonths.get("PAN-001")).toBeGreaterThan(10);
 
-    // Dormant SKU has stock but no outbound movement after the opening balance.
-    const dormantFirst = rowFor(rows, "BEV-003", "2025-12-01");
-    expect(dormantFirst[8]).toBe("180");
-    expect(dormantFirst[9]).toBe("0");
-    const dormantNext = rowFor(rows, "BEV-003", "2026-01-01");
-    expect(dormantNext[8]).toBe("0");
-    expect(dormantNext[9]).toBe("0");
+    // Occasional below-minimum months across most of the catalogue.
+    expect([...belowMinimumMonths.values()].filter((count) => count > 0).length).toBeGreaterThanOrEqual(8);
+    expect(
+      [...belowMinimumMonths.values()].reduce((total, count) => total + count, 0),
+    ).toBeGreaterThan(30);
 
-    // Out-of-stock SKU ships everything it receives, closing at zero units.
-    const outOfStock = rowFor(rows, "SNK-003", "2025-12-01");
-    expect(Number(outOfStock[9])).toBeGreaterThan(0);
-    expect(Number(outOfStock[8])).toBe(Number(outOfStock[9]));
-    expect(Number(rowFor(rows, "SNK-003", "2026-12-01")[8])).toBeGreaterThan(0);
+    // Dormant SKU: healthy stock on hand, no outbound in the last four months,
+    // but still shipped earlier in the year (dormant at 30/90 days, not 365).
+    for (const date of ["2026-09-01", "2026-10-01", "2026-11-01", "2026-12-01"]) {
+      expect(rowFor(rows, "BEV-003", date)[9]).toBe("0");
+    }
+    expect(Number(rowFor(rows, "BEV-003", "2026-08-01")[9])).toBeGreaterThan(0);
+    expect(Number(balances.get("BEV-003"))).toBeGreaterThan(
+      Number(rowFor(rows, "BEV-003", "2026-12-01")[7]),
+    );
+
+    // Runout SKU: stops receiving stock, loses sales to stockouts and closes at zero.
+    for (const date of ["2026-09-01", "2026-10-01", "2026-11-01", "2026-12-01"]) {
+      expect(rowFor(rows, "SNK-003", date)[8]).toBe("0");
+    }
+    const runoutMonths = rows.filter(
+      (cells) =>
+        cells[0] === "SNK-003" && Number(cells[9]) < Number(cells[2]),
+    );
+    expect(runoutMonths.length).toBeGreaterThan(0);
+    expect(rowFor(rows, "SNK-003", "2026-12-01")[9]).toBe("0");
+    expect(Number(rowFor(rows, "SNK-003", "2026-12-01")[2])).toBeGreaterThan(0);
+
+    // High days-of-cover SKU closes with well over four months of cover.
+    const overstockedRecentOutbound = rows
+      .filter((cells) => cells[0] === "SNK-002")
+      .slice(-3)
+      .reduce((total, cells) => total + Number(cells[9]), 0);
+    const overstockedCoverDays =
+      (Number(balances.get("SNK-002")) / (overstockedRecentOutbound / 3)) * 30;
+    expect(overstockedCoverDays).toBeGreaterThan(120);
   });
 
   it.each(DEMAND_CSV_MONTH_OPTIONS)(
-    "generates %i consecutive monthly periods for all nine SKUs",
+    "generates %i consecutive monthly periods for all 14 SKUs",
     (months) => {
       const generated = buildDemandCsv({ months, endMonth: "2026-12", seed: 313 });
       const rows = dataRows(generated.content);
@@ -135,74 +203,110 @@ describe("demand CSV generator", () => {
         .toISOString()
         .slice(0, 7);
 
-      expect(rows).toHaveLength(months * 9);
+      expect(rows).toHaveLength(months * SKU_COUNT);
       expect(generated.stats.startMonth).toBe(expectedStartDate);
       expect(generated.stats.endMonth).toBe("2026-12");
-      expect(generated.stats.stockSkus).toBe(9);
-      expect(generated.stats.closingStockUnits).toBe(2435);
+      expect(generated.stats.skuCount).toBe(SKU_COUNT);
+      expect(generated.stats.stockSkus).toBe(SKU_COUNT);
+      expect(generated.stats.outOfStockSkus).toBe(1);
+      expect(generated.stats.dormantSkus).toBe(1);
       expect(generated.filename).toBe("demand-history-2026-12.csv");
 
       const firstLine = rows[0].split(",");
       const lastLine = rows[rows.length - 1].split(",");
       expect(firstLine[0]).toBe("BEV-001");
       expect(firstLine[1]).toBe(`${expectedStartDate}-01`);
-      expect(lastLine[0]).toBe("PC-003");
+      expect(lastLine[0]).toBe("PC-002");
       expect(lastLine[1]).toBe("2026-12-01");
 
       const uniquePairs = new Set<string>();
-      const firstSeededDateIndex = Math.max(0, months - DEMAND_CSV_STOCK_MONTHS);
-      for (const [index, row] of rows.entries()) {
+      const metadata = new Map<string, string>();
+      const balances = new Map<string, number>();
+      for (const row of rows) {
         const cells = row.split(",");
         expect(cells).toHaveLength(10);
         expect(cells[1]).toMatch(/^\d{4}-(0[1-9]|1[0-2])-01$/);
         const quantity = Number(cells[2]);
-        expect(Number.isInteger(quantity)).toBe(true);
-        expect(quantity).toBeGreaterThanOrEqual(0);
+        const stockIn = Number(cells[8]);
+        const stockOut = Number(cells[9]);
+        expect(Number.isInteger(quantity) && quantity >= 0).toBe(true);
+        expect(Number.isInteger(stockIn) && stockIn >= 0).toBe(true);
+        expect(Number.isInteger(stockOut) && stockOut >= 0).toBe(true);
         expect(cells[5]).toMatch(/^\d+\.\d{2}$/);
-        // Stock columns are written for the most recent months and blank before them.
-        if (Math.floor(index / 9) >= firstSeededDateIndex) {
-          expect(cells[8]).toMatch(/^\d+$/);
-          expect(cells[9]).toMatch(/^\d+$/);
+        const cells2 = `${cells[3]}|${cells[4]}|${cells[5]}|${cells[6]}|${cells[7]}`;
+        if (metadata.has(cells[0])) {
+          expect(metadata.get(cells[0])).toBe(cells2);
         } else {
-          expect(cells[8]).toBe("");
-          expect(cells[9]).toBe("");
+          metadata.set(cells[0], cells2);
         }
+        const balance = (balances.get(cells[0]) ?? 0) + stockIn - stockOut;
+        expect(balance).toBeGreaterThanOrEqual(0);
+        balances.set(cells[0], balance);
         uniquePairs.add(`${cells[0]}|${cells[1]}`);
       }
+      expect(metadata.size).toBe(SKU_COUNT);
       expect(uniquePairs.size).toBe(rows.length);
     },
   );
 
   it("aligns seasonal demand with calendar months for custom end months", () => {
-    const generated = buildDemandCsv({ months: 24, endMonth: "2026-06", seed: 313 });
-    const rows = dataRows(generated.content);
+    const custom = buildDemandCsv({ months: 24, endMonth: "2026-06", seed: 313 });
+    const defaultWindow = buildDemandCsv();
+    const customRows = parsedRows(custom.content);
+    const defaultRows = parsedRows(defaultWindow.content);
 
-    expect(generated.stats.startMonth).toBe("2024-07");
-    expect(generated.stats.endMonth).toBe("2026-06");
-    expect(rows.slice(0, 9).every((row) => row.split(",")[1] === "2024-07-01")).toBe(true);
-    expect(rows.slice(-9).every((row) => row.split(",")[1] === "2026-06-01")).toBe(true);
-    // July is the 7th seasonal index (1.25 * 420 = 525) plus the July noise (-3 * 4).
-    expect(rows[0].split(",")[2]).toBe("513");
+    expect(custom.stats.startMonth).toBe("2024-07");
+    expect(custom.stats.endMonth).toBe("2026-06");
+    expect(customRows.slice(0, SKU_COUNT).every((row) => row[1] === "2024-07-01")).toBe(true);
+    expect(
+      customRows.slice(-SKU_COUNT).every((row) => row[1] === "2026-06-01"),
+    ).toBe(true);
+
+    // PAN-001 is a flatliner, so its seeded monthly demand depends only on the
+    // calendar month and must match in overlapping windows.
+    const customFlat = customRows.filter((cells) => cells[0] === "PAN-001");
+    const defaultFlat = defaultRows.filter((cells) => cells[0] === "PAN-001");
+    const defaultByDate = new Map(defaultFlat.map((cells) => [cells[1], cells[2]]));
+    for (const cells of customFlat) {
+      expect(cells[2]).toBe(defaultByDate.get(cells[1]));
+    }
+
+    // The November/December holiday lift raises flatliner demand over autumn.
+    const december = defaultFlat
+      .filter((cells) => cells[1].slice(5, 7) === "12")
+      .map((cells) => Number(cells[2]));
+    const september = defaultFlat
+      .filter((cells) => cells[1].slice(5, 7) === "09")
+      .map((cells) => Number(cells[2]));
+    const average = (values: number[]) =>
+      values.reduce((total, value) => total + value, 0) / values.length;
+    expect(average(december)).toBeGreaterThan(average(september));
   });
 
-  it("is deterministic for a seed and changes quantities for other seeds", () => {
-    const first = buildDemandCsv({ months: 12, endMonth: "2026-12", seed: 42 });
-    const second = buildDemandCsv({ months: 12, endMonth: "2026-12", seed: 42 });
-    const defaultSeed = buildDemandCsv({ months: 12, endMonth: "2026-12", seed: 313 });
+  it.each(DEMAND_CSV_MONTH_OPTIONS)(
+    "is deterministic for a seed and changes quantities for other seeds across %i-month windows",
+    (months) => {
+      const first = buildDemandCsv({ months, endMonth: "2026-12", seed: 42 });
+      const second = buildDemandCsv({ months, endMonth: "2026-12", seed: 42 });
+      const defaultSeed = buildDemandCsv({ months, endMonth: "2026-12", seed: 313 });
 
-    expect(first.content).toBe(second.content);
-    expect(first.content).not.toBe(defaultSeed.content);
-    expect(first.stats).toEqual(second.stats);
-    expect(first.stats.stockMovements).toBeGreaterThan(0);
-    const firstRows = dataRows(first.content).map((row) => row.split(","));
-    const defaultRows = dataRows(defaultSeed.content).map((row) => row.split(","));
-    expect(firstRows.map((cells) => `${cells[0]}|${cells[1]}`)).toEqual(
-      defaultRows.map((cells) => `${cells[0]}|${cells[1]}`),
-    );
-    expect(firstRows.every((cells) => Number.isInteger(Number(cells[2])) && Number(cells[2]) >= 0)).toBe(
-      true,
-    );
-  });
+      expect(first.content).toBe(second.content);
+      expect(first.content).not.toBe(defaultSeed.content);
+      expect(first.stats).toEqual(second.stats);
+      expect(first.stats.stockMovements).toBeGreaterThan(0);
+      const firstRows = parsedRows(first.content);
+      const defaultRows = parsedRows(defaultSeed.content);
+      expect(firstRows.map((cells) => `${cells[0]}|${cells[1]}`)).toEqual(
+        defaultRows.map((cells) => `${cells[0]}|${cells[1]}`),
+      );
+      expect(
+        firstRows.every(
+          (cells) => Number.isInteger(Number(cells[2])) && Number(cells[2]) >= 0,
+        ),
+      ).toBe(true);
+      expect(firstRows.some((cells, index) => cells[2] !== defaultRows[index][2])).toBe(true);
+    },
+  );
 
   it("rejects unsupported months, malformed end months and out-of-range seeds", () => {
     expect(() => resolveDemandCsvOptions({ months: 13 })).toThrow(RangeError);

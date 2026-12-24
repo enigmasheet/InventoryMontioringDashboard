@@ -149,17 +149,17 @@ describe("forecast API helpers", () => {
 
   it("uploads generated CSV text as a multipart file with the requested filename", async () => {
     const summary: DemandImportSummary = {
-      productsImported: 9,
+      productsImported: 14,
       productsCreated: 0,
       categoriesCreated: 0,
       suppliersCreated: 0,
-      monthlyObservations: 540,
+      monthlyObservations: 840,
       periodStart: "2022-01-01",
       periodEnd: "2026-12-01",
       products: [],
-      stockSkusSeeded: 9,
-      stockMovementsCreated: 209,
-      lowStockProducts: 3,
+      stockSkusSeeded: 14,
+      stockMovementsCreated: 1362,
+      lowStockProducts: 2,
       outOfStockProducts: 1,
     };
     fetchMock.mockResolvedValue(jsonResponse(summary));

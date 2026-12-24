@@ -194,7 +194,7 @@ export function DemandImportForm() {
               className="inline-flex items-center gap-1.5 font-medium text-emerald-700 underline-offset-4 hover:underline dark:text-emerald-400"
             >
               <Download className="size-3.5" aria-hidden="true" />
-              Download the sample CSV (9 SKUs across 3 categories, 60 months)
+              Download the sample CSV (14 SKUs across 5 categories, 60 months)
             </a>
           </div>
         </details>

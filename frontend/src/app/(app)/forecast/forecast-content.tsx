@@ -248,7 +248,7 @@ export async function ForecastContent({ searchParams }: ForecastContentProps) {
               <AlertDescription className="space-y-3">
                 <p>
                   Upload your own SKU-level monthly demand history or start with the repeatable
-                  nine-SKU sample dataset. Rows are validated before any data is saved, and
+                  fourteen-SKU sample dataset. Rows are validated before any data is saved, and
                   importing the same SKU again replaces its earlier monthly history.
                 </p>
                 <div className="flex flex-wrap gap-2">

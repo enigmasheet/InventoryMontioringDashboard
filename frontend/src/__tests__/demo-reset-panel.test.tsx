@@ -16,28 +16,28 @@ jest.mock("@/app/actions/demo-data", () => ({
 const mockedReset = resetDemoDataAction as jest.MockedFunction<typeof resetDemoDataAction>;
 
 const IMPORT_SUMMARY: DemandImportSummary = {
-  productsImported: 9,
-  productsCreated: 9,
-  categoriesCreated: 3,
-  suppliersCreated: 7,
-  monthlyObservations: 540,
+  productsImported: 14,
+  productsCreated: 14,
+  categoriesCreated: 5,
+  suppliersCreated: 10,
+  monthlyObservations: 840,
   periodStart: "2022-01-01",
   periodEnd: "2026-12-01",
   products: [],
-  stockSkusSeeded: 9,
-  stockMovementsCreated: 209,
-  lowStockProducts: 3,
+  stockSkusSeeded: 14,
+  stockMovementsCreated: 1362,
+  lowStockProducts: 2,
   outOfStockProducts: 1,
 };
 
 const RESET_SUMMARY: ResetSummaryResponse = {
-  demandHistoryDeleted: 540,
+  demandHistoryDeleted: 840,
   notificationsDeleted: 2,
   reportJobsDeleted: 1,
   stockMovementsDeleted: 5,
-  productsDeleted: 9,
-  suppliersDeleted: 7,
-  categoriesDeleted: 3,
+  productsDeleted: 14,
+  suppliersDeleted: 10,
+  categoriesDeleted: 5,
   usersPreserved: 1,
 };
 
@@ -55,7 +55,7 @@ describe("DemoResetPanel", () => {
     mockedReset.mockResolvedValue({
       status: "success",
       message:
-        "Reset complete: deleted 9 products, 3 categories, 7 suppliers, 5 stock movements, 2 notifications, 1 report job and 540 monthly demand observations. 1 user account preserved. Loaded the sample CSV: 9 SKUs with 540 monthly observations.",
+        "Reset complete: deleted 14 products, 5 categories, 10 suppliers, 5 stock movements, 2 notifications, 1 report job and 840 monthly demand observations. 1 user account preserved. Loaded the sample CSV: 14 SKUs with 840 monthly observations.",
       summary: RESET_SUMMARY,
       importSummary: IMPORT_SUMMARY,
       completedAt: 3,
@@ -70,12 +70,12 @@ describe("DemoResetPanel", () => {
     );
     expect(resetButton).toBeEnabled();
 
-    await user.click(screen.getByLabelText(/Load the 9-SKU sample after reset/i));
+    await user.click(screen.getByLabelText(/Load the 14-SKU sample after reset/i));
     await user.click(resetButton);
 
     const status = await screen.findByRole("status");
     expect(status).toHaveTextContent("Workspace reset");
-    expect(status).toHaveTextContent("Loaded the sample CSV: 9 SKUs with 540 monthly observations.");
+    expect(status).toHaveTextContent("Loaded the sample CSV: 14 SKUs with 840 monthly observations.");
     expect(mockedReset).toHaveBeenCalledTimes(1);
     const [, formData] = mockedReset.mock.calls[0];
     expect(formData.get("confirmReset")).toBe("on");
@@ -86,7 +86,7 @@ describe("DemoResetPanel", () => {
     const user = userEvent.setup();
     mockedReset.mockResolvedValue({
       status: "success",
-      message: "Reset complete: deleted 9 products. The workspace is back to its initial state.",
+      message: "Reset complete: deleted 14 products. The workspace is back to its initial state.",
       summary: RESET_SUMMARY,
       completedAt: 4,
     });
@@ -106,7 +106,7 @@ describe("DemoResetPanel", () => {
     mockedReset.mockResolvedValue({
       status: "partial",
       message:
-        "Reset complete: deleted 9 products. However, loading the sample CSV failed because the inventory API became unavailable. The workspace is empty; try again or upload a CSV manually.",
+        "Reset complete: deleted 14 products. However, loading the sample CSV failed because the inventory API became unavailable. The workspace is empty; try again or upload a CSV manually.",
       summary: RESET_SUMMARY,
       completedAt: 5,
     });
@@ -157,11 +157,11 @@ describe("DemoResetPanel", () => {
       expect(screen.getByRole("button", { name: /resetting/i })).toBeDisabled();
     });
     expect(confirm).toBeDisabled();
-    expect(screen.getByLabelText(/Load the 9-SKU sample after reset/i)).toBeDisabled();
+    expect(screen.getByLabelText(/Load the 14-SKU sample after reset/i)).toBeDisabled();
 
     resolveAction({
       status: "success",
-      message: "Reset complete: deleted 9 products.",
+      message: "Reset complete: deleted 14 products.",
       summary: RESET_SUMMARY,
       completedAt: 6,
     });
@@ -169,7 +169,7 @@ describe("DemoResetPanel", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("Workspace reset");
     await waitFor(() => {
       expect(confirm).not.toBeChecked();
-      expect(screen.getByLabelText(/Load the 9-SKU sample after reset/i)).not.toBeChecked();
+      expect(screen.getByLabelText(/Load the 14-SKU sample after reset/i)).not.toBeChecked();
       expect(screen.getByRole("button", { name: /reset data/i })).toBeDisabled();
     });
     expect(confirm).toBeEnabled();

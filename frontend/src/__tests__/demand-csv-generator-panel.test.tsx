@@ -18,17 +18,17 @@ const mockedGenerate = generateAndImportDemandCsvAction as jest.MockedFunction<
 >;
 
 const IMPORT_SUMMARY: DemandImportSummary = {
-  productsImported: 9,
-  productsCreated: 9,
-  categoriesCreated: 3,
-  suppliersCreated: 7,
-  monthlyObservations: 540,
+  productsImported: 14,
+  productsCreated: 14,
+  categoriesCreated: 5,
+  suppliersCreated: 10,
+  monthlyObservations: 840,
   periodStart: "2022-01-01",
   periodEnd: "2026-12-01",
   products: [],
-  stockSkusSeeded: 9,
-  stockMovementsCreated: 209,
-  lowStockProducts: 3,
+  stockSkusSeeded: 14,
+  stockMovementsCreated: 1362,
+  lowStockProducts: 2,
   outOfStockProducts: 1,
 };
 
@@ -68,7 +68,7 @@ describe("DemandCsvGeneratorPanel", () => {
 
     expect(
       screen.getByText(
-        "9 SKUs · 3 categories · 7 suppliers · 540 rows · Jan 2022 to Dec 2026 → demand-history-2026-12.csv · stock: 9 SKUs, 209 movements, closes at 2,435 units",
+        "14 SKUs · 5 categories · 10 suppliers · 840 rows · Jan 2022 to Dec 2026 → demand-history-2026-12.csv · stock: 14 SKUs, 1362 movements, closes at 4,702 units",
       ),
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Months")).toHaveValue("60");
@@ -78,14 +78,14 @@ describe("DemandCsvGeneratorPanel", () => {
     await user.selectOptions(screen.getByLabelText("Months"), "12");
     expect(
       screen.getByText(
-        "9 SKUs · 3 categories · 7 suppliers · 108 rows · Jan 2026 to Dec 2026 → demand-history-2026-12.csv · stock: 9 SKUs, 193 movements, closes at 2,435 units",
+        "14 SKUs · 5 categories · 10 suppliers · 168 rows · Jan 2026 to Dec 2026 → demand-history-2026-12.csv · stock: 14 SKUs, 261 movements, closes at 5,161 units",
       ),
     ).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("End month"), { target: { value: "2026-06" } });
     expect(
       screen.getByText(
-        "9 SKUs · 3 categories · 7 suppliers · 108 rows · Jul 2025 to Jun 2026 → demand-history-2026-06.csv · stock: 9 SKUs, 193 movements, closes at 2,435 units",
+        "14 SKUs · 5 categories · 10 suppliers · 168 rows · Jul 2025 to Jun 2026 → demand-history-2026-06.csv · stock: 14 SKUs, 260 movements, closes at 4,899 units",
       ),
     ).toBeInTheDocument();
   });
@@ -133,12 +133,12 @@ describe("DemandCsvGeneratorPanel", () => {
     mockedGenerate.mockResolvedValue({
       status: "success",
       message:
-        "Generated and imported 108 monthly demand observations for 9 SKUs (2026-01 to 2026-12). Existing history for those SKUs was replaced.",
+        "Generated and imported 168 monthly demand observations for 14 SKUs (2026-01 to 2026-12). Existing history for those SKUs was replaced.",
       summary: {
         ...IMPORT_SUMMARY,
-        monthlyObservations: 108,
+        monthlyObservations: 168,
         periodStart: "2026-01-01",
-        stockMovementsCreated: 193,
+        stockMovementsCreated: 261,
       },
       completedAt: 1,
     });
@@ -149,13 +149,13 @@ describe("DemandCsvGeneratorPanel", () => {
 
     const status = await screen.findByRole("status");
     expect(status).toHaveTextContent(
-      "Generated and imported 108 monthly demand observations for 9 SKUs",
+      "Generated and imported 168 monthly demand observations for 14 SKUs",
     );
     expect(status).toHaveTextContent(
-      "9 SKUs, 108 monthly observations (2026-01-01 to 2026-12-01). Products created: 9, categories created: 3, suppliers created: 7.",
+      "14 SKUs, 168 monthly observations (2026-01-01 to 2026-12-01). Products created: 14, categories created: 5, suppliers created: 10.",
     );
     expect(status).toHaveTextContent(
-      "Stock ledger seeded for 9 SKUs with 193 movements: 3 low stock (1 out of stock).",
+      "Stock ledger seeded for 14 SKUs with 261 movements: 2 low stock (1 out of stock).",
     );
     expect(screen.getByRole("link", { name: "View inventory health" })).toHaveAttribute(
       "href",
@@ -194,12 +194,12 @@ describe("DemandCsvGeneratorPanel", () => {
 
     resolveAction({
       status: "success",
-      message: "Generated and imported 540 monthly demand observations for 9 SKUs.",
+      message: "Generated and imported 840 monthly demand observations for 14 SKUs.",
       summary: IMPORT_SUMMARY,
       completedAt: 2,
     });
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Generated and imported 540");
+    expect(await screen.findByRole("status")).toHaveTextContent("Generated and imported 840");
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /generate & import/i })).toBeEnabled();
     });

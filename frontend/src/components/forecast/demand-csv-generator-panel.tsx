@@ -97,9 +97,9 @@ export function DemandCsvGeneratorPanel() {
           Generate sample demand history
         </CardTitle>
         <CardDescription>
-          Build a repeatable nine-SKU CSV with 60 months of seasonal demand history and stock-in /
-          stock-out movements for the most recent 13 months. Download it locally or generate and
-          import it in one step to populate the forecast and analytics views.
+          Build a repeatable 14-SKU CSV with 60 months of seasonal demand history and stock-in /
+          stock-out movements for every month. Download it locally or generate and import it in one
+          step to populate the forecast and analytics views.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -109,11 +109,11 @@ export function DemandCsvGeneratorPanel() {
               Generator options
             </h3>
             <p className="text-xs text-muted-foreground">
-              Nine SKUs across three categories with the same deterministic values each time for a
-              given seed. Generate &amp; import replaces stored demand history for these nine SKUs
-              and seeds stock movements for new products (or products with zero stock and no ledger
-              rows), so it can be run repeatedly without creating duplicate rows or overwriting
-              existing stock.
+              Fourteen SKUs across five categories and ten suppliers with the same deterministic
+              values each time for a given seed. Generate &amp; import replaces stored demand
+              history for these fourteen SKUs and seeds stock movements for new products (or
+              products with zero stock and no ledger rows), so it can be run repeatedly without
+              creating duplicate rows or overwriting existing stock.
             </p>
           </div>
 

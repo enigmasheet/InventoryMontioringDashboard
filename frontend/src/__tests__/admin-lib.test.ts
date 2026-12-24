@@ -7,13 +7,13 @@ import { resetDemoData } from "@/lib/admin";
 const fetchMock = jest.fn<Promise<Response>, [RequestInfo | URL, RequestInit?]>();
 
 const SUMMARY: ResetSummaryResponse = {
-  demandHistoryDeleted: 540,
+  demandHistoryDeleted: 840,
   notificationsDeleted: 2,
   reportJobsDeleted: 1,
   stockMovementsDeleted: 5,
-  productsDeleted: 9,
-  suppliersDeleted: 7,
-  categoriesDeleted: 3,
+  productsDeleted: 14,
+  suppliersDeleted: 10,
+  categoriesDeleted: 5,
   usersPreserved: 1,
 };
 

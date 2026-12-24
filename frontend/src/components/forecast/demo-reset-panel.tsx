@@ -133,7 +133,7 @@ export function DemoResetPanel({ canReset }: DemoResetPanelProps) {
                     className="mt-0.5 size-4 shrink-0 accent-emerald-600"
                   />
                   <span>
-                    Load the 9-SKU sample after reset (60 months of history and seeded stock)
+                    Load the 14-SKU sample after reset (60 months of history and seeded stock)
                   </span>
                 </label>
               </div>

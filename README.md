@@ -11,7 +11,7 @@ so browser JavaScript never sees the token.
 
 ## Current status
 
-**Phases 0–16 complete (including the Insights and streaming extension). Phase 17 (realistic demo data) is planned and pending.**
+**Phases 0–17 complete.**
 
 - **Foundations** — Docker Compose PostgreSQL 18, Spring Boot 4.2 / Java 25
   target, Flyway `V1`–`V4` schema with Hibernate validation, BCrypt admin
@@ -74,21 +74,26 @@ so browser JavaScript never sees the token.
   `stock_out_qty` CSV columns seed backdated stock movements for new or empty
   products so analytics populates from the same import.
 - **Demo data and reset** — `/forecast/generate` hosts the deterministic
-  client/server CSV generator (9 SKUs, 3 categories, 7 suppliers;
+  client/server CSV generator (14 SKUs, 5 categories, 10 suppliers;
   12/24/36/60-month windows, `YYYY-MM` end month and seed). The 10-column CSV
-  carries optional `stock_in_qty`/`stock_out_qty` values in its most recent 13
-  months (default output: 540 rows, 41,382 bytes, 209 seeded stock movements
-  closing at 2,435 units / 9,691.00 value with 3 low-stock, 1 out-of-stock, and
-  1 dormant SKU). The default seed `313` with 60 months ending `2026-12`
-  reproduces the bundled sample byte-for-byte. **Download CSV** saves the
-  generated file locally, **Generate & import** posts it through the validated
-  import endpoint (seeding stock only for new products or zero-stock products
-  with no ledger rows and summarizing seeded SKUs, movements, and stock alerts),
-  and an administrator-only **Reset data** action (`POST /api/admin/reset`)
-  truncates every business table, restarts identity sequences at 1, keeps
-  users/Flyway history, rejects with `409` while a report job is active, and
-  can optionally reload the 9-SKU sample with its stock seed.
-- **Hardening, tests, and docs** — 170 backend tests, 215 frontend Jest tests
+  models seasonal demand with seeded per-month noise, per-SKU promotions, a
+  November/December holiday lift, and varied product lifecycles, and writes
+  `stock_in_qty`/`stock_out_qty` for every generated month from a periodic-review
+  `(s, S)` policy (reorder point/order-up-to, case-pack rounding, lost-sales
+  stockouts). Default output: 840 rows, 68,781 bytes, 1,362 seeded stock
+  movements closing at 4,702 units / 18,014.05 value with 2 low-stock,
+  1 out-of-stock (closes at 0), 1 dormant (no outbound in the last four months),
+  and 1 high days-of-cover SKU. The default seed `313` with 60 months ending
+  `2026-12` reproduces the bundled sample byte-for-byte. **Download CSV** saves
+  the generated file locally, **Generate & import** posts it through the
+  validated import endpoint (seeding stock only for new products or zero-stock
+  products with no ledger rows and summarizing seeded SKUs, movements, and stock
+  alerts), and an administrator-only **Reset data** action
+  (`POST /api/admin/reset`) truncates every business table, restarts identity
+  sequences at 1, keeps users/Flyway history, rejects with `409` while a report
+  job is active, and can optionally reload the 14-SKU sample with its stock
+  seed.
+- **Hardening, tests, and docs** — 170 backend tests, 218 frontend Jest tests
   across 33 suites, security/performance review, CI workflow, OpenAPI contract,
   Postman collection, diagrams, deployment notes, and screenshots.
 
@@ -187,13 +192,13 @@ Key design choices:
 │   │                           # V3__demand_forecast.sql, V4__notification_lifecycle.sql
 │   └── src/test/java/          # Backend unit/integration/concurrency tests
 ├── frontend/                   # Next.js App Router application
-│   ├── public/sample-demand-history.csv  # Sample import file (9 SKUs, 3 categories, 60 months, 10 columns)
+│   ├── public/sample-demand-history.csv  # Sample import file (14 SKUs, 5 categories, 60 months, 10 columns)
 │   ├── src/app/                # Login, dashboard, analytics, categories, suppliers,
 │   │                           # products, stock, notifications, reports, forecast,
 │   │                           # download proxy, demo-data Server Actions
 │   ├── src/lib/                # Server-only API client, session cookie, formatting,
 │   │                           # shared demand CSV generator
-│   ├── src/__tests__/ + lib/__tests__/  # 33 Jest suites, 215 tests
+│   ├── src/__tests__/ + lib/__tests__/  # 33 Jest suites, 218 tests
 │   └── jest.config.mjs         # Jest via next/jest
 ├── scripts/
 │   └── verify-docs.mjs         # OpenAPI/controller/Postman drift validation
@@ -400,8 +405,8 @@ map for validation/business failures.
 
 Upload a UTF-8 CSV (maximum 2 MB / 10,000 data rows) from the
 [Import demand history](/forecast/import) page or `POST /api/forecast/import` as
-a multipart `file` part. A sample file with 60 consecutive monthly rows for 9
-SKUs across 3 categories (540 rows, 10 columns, 41,382 bytes) is available at
+a multipart `file` part. A sample file with 60 consecutive monthly rows for 14
+SKUs across 5 categories (840 rows, 10 columns, 68,781 bytes) is available at
 [docs/sample-demand-history.csv](docs/sample-demand-history.csv) (also served at
 `/sample-demand-history.csv` for download from the UI).
 
@@ -478,20 +483,24 @@ reset panels, making repeatable demos and clean resets possible without scripts:
   `2026-12`), and seed (integer `1`–`999999`; default `313`). It emits the
   strict 10-column header
   (`sku,date,demand_qty,product_name,category,unit_price,supplier,minimum_stock_level,stock_in_qty,stock_out_qty`),
-  nine SKUs across three categories and seven suppliers, calendar-month-aligned
-  seasonal patterns, and one row per SKU per month. The most recent 13 months
-  carry stock columns: the first seeded month's inbound equals outbound plus the
-  SKU's closing stock target, later months replenish exactly what went out, and
-  outbound is a rounded share of demand (zero for the dormant SKU, whose only
-  movement is its opening inbound stock); out-of-stock SKUs close at zero.
-  Earlier months leave the stock columns blank. The defaults reproduce
-  `docs/sample-demand-history.csv` (540 rows, 41,382 bytes) byte-for-byte with
-  209 stock movements and 2,435 closing units worth 9,691.00 (3 low-stock, 1
-  out-of-stock, 1 dormant); a 12-month window emits 193 movements. Other seeds
-  vary demand quantities while keeping dates, SKUs, and stock levels fixed. A
-  live preview shows SKU/category/supplier/row counts, the period range, and
-  stock movement/unit totals; invalid options disable both actions and display
-  the reason.
+  fourteen SKUs across five categories and ten suppliers, calendar-month-aligned
+  seasonality with seeded per-month demand noise keyed on seed, SKU, and
+  calendar month, per-SKU promo months with a November/December holiday lift,
+  occasional unplanned demand spikes, varied lifecycle shapes (launch ramp,
+  flatliner, declining, slow mover, strong grower, overstocked), and one row per
+  SKU per month. Every month carries stock columns from a periodic-review
+  `(s, S)` policy with case-pack rounding and lost-sales stockouts, producing
+  sawtooth replenishment, occasional below-minimum months, one SKU that closes at
+  zero, one dormant SKU with no outbound in the last four months, and one high
+  days-of-cover SKU. The defaults reproduce `docs/sample-demand-history.csv`
+  (840 rows, 68,781 bytes) byte-for-byte with 1,362 stock movements and 4,702
+  closing units worth 18,014.05 (2 low-stock, 1 out-of-stock, 1 dormant); a
+  12-month window emits 261 movements and closes at 5,161 units. Other seeds
+  vary demand and ledger quantities while keeping dates, SKUs, and metadata
+  fixed; `unit_price` stays constant per SKU because the parser requires one
+  price per SKU per file. A live preview shows SKU/category/supplier/row counts,
+  the period range, and stock movement/unit totals; invalid options disable both
+  actions and display the reason.
 - **Download CSV:** creates a `Blob` URL in the browser and clicks a temporary
   download link (`demand-history-<endMonth>.csv`); no API call is involved.
 - **Generate & import:** the Server Action generates the CSV on the server from
@@ -499,7 +508,7 @@ reset panels, making repeatable demos and clean resets possible without scripts:
   multipart `file`, revalidates all workspace routes (including `/forecast` and
   `/analytics`), and shows imported-observation and stock-seed totals (seeded
   SKUs, ledger movements, low-stock and out-of-stock counts) with links to both
-  Insights tabs. Re-running replaces history for those nine SKUs without
+  Insights tabs. Re-running replaces history for those fourteen SKUs without
   duplicates and never overwrites existing stock; products that already have
   stock or ledger rows are skipped for seeding. `400` responses surface
   row-level errors; `401` clears the session cookie and redirects to `/login`;
@@ -512,7 +521,7 @@ reset panels, making repeatable demos and clean resets possible without scripts:
   `usersPreserved`. User accounts and Flyway history stay intact, so the
   current JWT keeps working. Any `PENDING`/`PROCESSING` report job blocks the
   reset with `409` ProblemDetail (`Reset unavailable`); non-admin users receive
-  `403`. The optional **Load the 9-SKU sample after reset** checkbox imports
+  `403`. The optional **Load the 14-SKU sample after reset** checkbox imports
   the default generated sample (including its stock seed) after the reset and
   reports a partial-success warning if that follow-up import fails. Success
   revalidates `/forecast`, `/forecast/import`, `/forecast/generate`,
@@ -569,28 +578,32 @@ reset panels, making repeatable demos and clean resets possible without scripts:
 
 ## Testing and quality gates
 
-Final verification run on 2026-12-17:
+Final verification run on 2026-12-24:
 
 | Check | Command | Result |
 |---|---|---|
-| Backend tests | `cd backend; .\mvnw.cmd --batch-mode --no-transfer-progress test` | `BUILD SUCCESS` — 170 tests across 29 suites, 0 failures, 0 errors, 0 skipped |
+| Backend tests | `cd backend; .\mvnw.cmd --batch-mode --no-transfer-progress test` | `BUILD SUCCESS` — 170 tests, 0 failures, 0 errors, 0 skipped (PostgreSQL started with `docker compose up -d --wait`) |
 | Frontend lint | `cd frontend; npm run lint` | Exit code 0 |
 | Frontend type check | `cd frontend; npm run typecheck` | Exit code 0 (TypeScript 7 compiler) |
-| Frontend tests | `cd frontend; npm test -- --ci` | 33 suites, 215 tests passed |
+| Frontend tests | `cd frontend; npm test -- --ci` | 33 suites, 218 tests passed |
 | Frontend production build | `cd frontend; npm run build` | Exit code 0; 15 app routes, with workspace routes partial-prerendered (◐), `/` static, and `/login` dynamic |
 | Documentation validation | `cd frontend; npm run verify:docs` | OpenAPI parsed, 24 paths / 35 operations (33 API ops), 62 refs resolved; Postman JSON/scripts valid (12 folders, 66 requests, 66 scripts, 16 template vars) |
 
-The 2026-12-17 live verification ran against the production build with the
-seeded demo workspace: generated and imported the default 60-month CSV from
-`/forecast/generate` (540 observations, 9 SKUs, 209 seeded stock movements,
-3 low stock, 1 out of stock), confirmed `/analytics` populated across 30/90/365
-day windows (stock value 9,691.00, 2,435 units on hand, units out 2,201 / 6,260
-/ 23,888, days of cover 35.01 for 90 days and 37.21 for 365 days), and verified
-both Insights tabs, active nav on `/analytics` and `/forecast`, shared Import
-CSV and Generate demo data actions, no Instant Insight overlay, static-shell
-streaming markers in the authenticated `/forecast` HTML, and `307` redirects to
-`/login` for unauthenticated `/forecast`, `/analytics`, `/forecast/import`, and
-`/forecast/generate`.
+The earlier 2026-12-17 live verification (before Phase 17, with the then-current
+9-SKU sample) ran against the production build with the seeded demo workspace:
+generated and imported the default 60-month CSV from `/forecast/generate` (540
+observations, 9 SKUs, 209 seeded stock movements, 3 low stock, 1 out of stock),
+confirmed `/analytics` populated across 30/90/365 day windows (stock value
+9,691.00, 2,435 units on hand, units out 2,201 / 6,260 / 23,888, days of cover
+35.01 for 90 days and 37.21 for 365 days), and verified both Insights tabs,
+active nav on `/analytics` and `/forecast`, shared Import CSV and Generate demo
+data actions, no Instant Insight overlay, static-shell streaming markers in the
+authenticated `/forecast` HTML, and `307` redirects to `/login` for
+unauthenticated `/forecast`, `/analytics`, `/forecast/import`, and
+`/forecast/generate`. Phase 17 changed only the frontend generator, sample CSVs,
+frontend tests, copy, and docs; its new 14-SKU seed was not re-verified live in
+a browser, and the local demo workspace was not reset, so it appears after a
+manual **Reset data → Load sample**.
 
 Backend integration tests run against the separate `imd_test` database on
 `localhost:5433` (created by `docker/init/01-create-test-database.sql` or by the

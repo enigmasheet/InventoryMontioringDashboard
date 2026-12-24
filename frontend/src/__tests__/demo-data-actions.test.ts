@@ -35,28 +35,28 @@ const IDLE_GENERATE: GenerateDemandCsvState = { status: "idle" };
 const IDLE_RESET: DemoResetState = { status: "idle" };
 
 const IMPORT_SUMMARY: DemandImportSummary = {
-  productsImported: 9,
-  productsCreated: 9,
-  categoriesCreated: 3,
-  suppliersCreated: 7,
-  monthlyObservations: 540,
+  productsImported: 14,
+  productsCreated: 14,
+  categoriesCreated: 5,
+  suppliersCreated: 10,
+  monthlyObservations: 840,
   periodStart: "2022-01-01",
   periodEnd: "2026-12-01",
   products: [],
-  stockSkusSeeded: 9,
-  stockMovementsCreated: 209,
-  lowStockProducts: 3,
+  stockSkusSeeded: 14,
+  stockMovementsCreated: 1362,
+  lowStockProducts: 2,
   outOfStockProducts: 1,
 };
 
 const RESET_SUMMARY: ResetSummaryResponse = {
-  demandHistoryDeleted: 540,
+  demandHistoryDeleted: 840,
   notificationsDeleted: 2,
   reportJobsDeleted: 1,
   stockMovementsDeleted: 5,
-  productsDeleted: 9,
-  suppliersDeleted: 7,
-  categoriesDeleted: 3,
+  productsDeleted: 14,
+  suppliersDeleted: 10,
+  categoriesDeleted: 5,
   usersPreserved: 1,
 };
 
@@ -155,7 +155,7 @@ describe("generateAndImportDemandCsvAction", () => {
     expect(result).toMatchObject({
       status: "success",
       message:
-        "Generated and imported 540 monthly demand observations for 9 SKUs (2022-01 to 2026-12). Existing history for those SKUs was replaced. Stock ledger seeded: 209 movements across 9 SKUs (3 low stock, 1 out of stock).",
+        "Generated and imported 840 monthly demand observations for 14 SKUs (2022-01 to 2026-12). Existing history for those SKUs was replaced. Stock ledger seeded: 1362 movements across 14 SKUs (2 low stock, 1 out of stock).",
       summary: IMPORT_SUMMARY,
     });
     expect(typeof result.completedAt).toBe("number");
@@ -198,7 +198,7 @@ describe("generateAndImportDemandCsvAction", () => {
     const result = await generateAndImportDemandCsvAction(IDLE_GENERATE, generateForm());
 
     expect(result.message).toBe(
-      "Generated and imported 540 monthly demand observations for 9 SKUs (2022-01 to 2026-12). Existing history for those SKUs was replaced.",
+      "Generated and imported 840 monthly demand observations for 14 SKUs (2022-01 to 2026-12). Existing history for those SKUs was replaced.",
     );
   });
 
@@ -284,7 +284,7 @@ describe("resetDemoDataAction", () => {
     expect(result.summary).toEqual(RESET_SUMMARY);
     expect(result.importSummary).toBeUndefined();
     expect(result.message).toBe(
-      "Reset complete: deleted 9 products, 3 categories, 7 suppliers, 5 stock movements, 2 notifications, 1 report job and 540 monthly demand observations. 1 user account preserved. The workspace is back to its initial state.",
+      "Reset complete: deleted 14 products, 5 categories, 10 suppliers, 5 stock movements, 2 notifications, 1 report job and 840 monthly demand observations. 1 user account preserved. The workspace is back to its initial state.",
     );
     expect(typeof result.completedAt).toBe("number");
   });
@@ -308,7 +308,7 @@ describe("resetDemoDataAction", () => {
     expect(result.summary).toEqual(RESET_SUMMARY);
     expect(result.importSummary).toEqual(IMPORT_SUMMARY);
     expect(result.message).toBe(
-      "Reset complete: deleted 9 products, 3 categories, 7 suppliers, 5 stock movements, 2 notifications, 1 report job and 540 monthly demand observations. 1 user account preserved. Loaded the sample CSV: 9 SKUs with 540 monthly observations and a seeded stock ledger of 209 movements (3 low stock, 1 out of stock).",
+      "Reset complete: deleted 14 products, 5 categories, 10 suppliers, 5 stock movements, 2 notifications, 1 report job and 840 monthly demand observations. 1 user account preserved. Loaded the sample CSV: 14 SKUs with 840 monthly observations and a seeded stock ledger of 1362 movements (2 low stock, 1 out of stock).",
     );
   });
 
@@ -326,7 +326,7 @@ describe("resetDemoDataAction", () => {
 
     expect(result.status).toBe("success");
     expect(result.message).toContain(
-      "Loaded the sample CSV: 9 SKUs with 540 monthly observations.",
+      "Loaded the sample CSV: 14 SKUs with 840 monthly observations.",
     );
     expect(result.message).not.toContain("stock ledger");
   });
